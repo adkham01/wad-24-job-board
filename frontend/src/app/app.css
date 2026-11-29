@@ -1,0 +1,64 @@
+:host {
+  display: block;
+}
+
+.page {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 64rem;
+  padding: 4rem 1.5rem;
+}
+
+.page-header {
+  max-width: 42rem;
+}
+
+.eyebrow {
+  color: #176b54;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  color: #18251f;
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  margin: 1rem 0;
+}
+
+.intro {
+  color: #4b5a52;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.health-card {
+  background: #fff;
+  border: 1px solid #dce5df;
+  border-radius: 0.75rem;
+  margin-top: 3rem;
+  max-width: 32rem;
+  padding: 1.5rem;
+}
+
+.health-card h2 {
+  color: #18251f;
+  font-size: 1.125rem;
+  margin: 0 0 0.75rem;
+}
+
+.health-card p {
+  line-height: 1.5;
+  margin: 0;
+}
+
+.health-success {
+  color: #176b54;
+}
+
+.health-error {
+  color: #a12c2c;
+}

@@ -1,0 +1,27 @@
+<main class="page">
+  <header class="page-header">
+    <p class="eyebrow">WAD-24 · Recruitment tracker</p>
+    <h1>Job Board</h1>
+    <p class="intro">
+      A place for candidates to discover opportunities and for recruiters to
+      manage applications.
+    </p>
+  </header>
+
+  <section class="health-card" aria-labelledby="health-heading">
+    <h2 id="health-heading">Backend connection</h2>
+    @switch (health()) {
+      @case ('checking') {
+        <p role="status">Checking the API…</p>
+      }
+      @case ('available') {
+        <p class="health-success" role="status">API is available.</p>
+      }
+      @case ('unavailable') {
+        <p class="health-error" role="status">
+          API is unavailable. Check that the backend is running, then refresh.
+        </p>
+      }
+    }
+  </section>
+</main>
