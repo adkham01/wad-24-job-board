@@ -1,9 +1,9 @@
 # Job Board and Recruitment Tracker: development plan
 
-Status: Step 1, Foundation, is complete. Step 2, the developer and container
-workflow, is next.
+Status: Steps 1 and 2, Foundation and the developer and container workflow,
+are complete. Step 3, the backend data layer, is next.
 
-Date: 2026-11-29.
+Date: 2026-12-02.
 
 The application is a web job board and recruitment tracker for candidates and
 recruiters. Candidates find published jobs, apply, and track their applications.
@@ -72,12 +72,17 @@ The expected production build outputs are:
 | Component | Expected output |
 | --- | --- |
 | Backend | `backend/dist/`, with `build` and `start` package scripts |
-| Angular browser build | `frontend/dist/job-board/` |
+| Angular browser build | `frontend/dist/job-board/browser/` |
 | Served frontend assets | `backend/public/` in the runtime image |
 | SQLite database | `DB_PATH`, default `/data/job-board.sqlite` |
 
 The Angular output path was confirmed by its production build. The Dockerfile
-copies the Angular assets into the backend's runtime `public/` directory.
+copies `frontend/dist/job-board/browser/` into the backend's runtime `public/`
+directory, and Express serves it with an `index.html` fallback for client-side
+routes.
+
+Both projects use TypeScript 6.0: typescript-eslint, which the lint setup
+relies on, does not yet support TypeScript 7.
 
 ## 3. User flows
 

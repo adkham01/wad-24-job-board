@@ -7,3 +7,7 @@ coverage/
 *.sqlite3
 *.db
 .DS_Store
+
+# Local SQLite data and the Angular build copied into the backend.
+backend/data/
+backend/public/
