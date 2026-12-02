@@ -1,10 +1,35 @@
-import express from "express";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import express, { type Express } from "express";
 
-const app = express();
+export interface AppOptions {
+  /** Directory with the compiled Angular application. Skipped when it does not exist. */
+  publicDir?: string;
+}
 
-app.disable("x-powered-by");
-app.get("/api/health", (_request, response) => {
-  response.status(200).json({ status: "ok" });
-});
+export function createApp({ publicDir }: AppOptions = {}): Express {
+  const app = express();
 
-export default app;
+  app.disable("x-powered-by");
+
+  app.get("/api/health", (_request, response) => {
+    response.status(200).json({ status: "ok" });
+  });
+
+  app.use("/api", (_request, response) => {
+    response.status(404).json({ error: "Not found" });
+  });
+
+  if (publicDir && existsSync(path.join(publicDir, "index.html"))) {
+    app.use(express.static(publicDir, { index: false }));
+
+    // Let the Angular router handle every other page request.
+    app.get("/{*path}", (_request, response) => {
+      response.sendFile(path.join(publicDir, "index.html"));
+    });
+  }
+
+  return app;
+}
+
+export default createApp();

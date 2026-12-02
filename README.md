@@ -14,48 +14,80 @@ Requirements:
 - Node.js 22 or later and npm.
 - [Docker Engine](https://docs.docker.com/engine/) with the Compose plugin for
   the container workflow.
+- Optional: [just](https://github.com/casey/just) for the shortcuts below.
+  Each recipe is a thin wrapper, so the plain `npm` and `docker compose`
+  commands work too.
 
 ## Quick start
 
-Install dependencies once in each project:
+### Run in a container
 
 ```sh
-cd backend && npm ci
-cd ../frontend && npm ci
+just up        # or: docker compose up --build --detach
 ```
 
-In one terminal, start the API:
+Open [http://localhost:3000](http://localhost:3000). The container serves the
+Angular app and the API from one port and stores SQLite data in the
+`sqlite-data` volume, which survives `just down` and image rebuilds. Set
+`APP_PORT` to publish a different host port, e.g. `APP_PORT=8080 just up`.
+
+### Develop locally
+
+Install dependencies once:
 
 ```sh
-cd backend
-npm run dev
+just install   # or: (cd backend && npm ci) && (cd frontend && npm ci)
 ```
 
-In another terminal, start Angular:
+In one terminal, start the API; in another, start Angular:
 
 ```sh
-cd frontend
-npm start
+just dev-backend    # cd backend && npm run dev
+just dev-frontend   # cd frontend && npm start
 ```
 
-Open [http://localhost:4200](http://localhost:4200). The frontend proxies
-`/api` requests to the backend at `http://localhost:3000`; the starter page
-checks `GET /api/health`.
+Open [http://localhost:4200](http://localhost:4200). The Angular dev server
+proxies `/api` requests to the backend at `http://localhost:3000`; the starter
+page checks `GET /api/health`.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `cd backend && npm run dev` | Start the Express API with file watching |
-| `cd backend && npm test` | Build the backend and run its tests |
-| `cd frontend && npm start` | Start Angular with the API development proxy |
-| `cd frontend && npm test -- --watch=false` | Run Angular unit tests once |
-| `cd frontend && npm run build` | Create the production Angular build |
-| `docker compose up --build` | Build and start the container workflow |
-| `docker compose down` | Stop and remove the app container |
+| `just check` | Lint, type-check, test, and build both projects |
+| `just lint` | Run ESLint in both projects |
+| `just test` | Run backend and frontend tests once |
+| `just up` | Build the image and start the app in the background |
+| `just ps` | Show the container and its health check status |
+| `just logs` | Follow the app logs |
+| `just down` | Stop the app; SQLite data is kept |
+| `just reset-data` | Stop the app and **delete** the SQLite volume |
 
-The Docker image and Compose workflow are being aligned with these scaffolds;
-the full container flow will be completed in the next development step.
+Per-project scripts:
+
+| Backend (`cd backend`) | Frontend (`cd frontend`) | What it does |
+| --- | --- | --- |
+| `npm run dev` | `npm start` | Start with file watching |
+| `npm run lint` | `npm run lint` | ESLint (Angular templates included) |
+| `npm run typecheck` | — | TypeScript checks without emitting |
+| `npm test` | `npm run test:ci` | Run tests once |
+| `npm run build` | `npm run build` | Production build |
+| `npm run check` | `npm run check` | All of the above |
+
+## Configuration
+
+The backend reads these environment variables. `backend/.env.example`
+documents them; copy it to `backend/.env` for `npm run dev`.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `HOST` | `0.0.0.0` | Address the server listens on |
+| `PORT` | `3000` | Port the server listens on |
+| `DB_PATH` | `backend/data/job-board.sqlite`; `/data/job-board.sqlite` in the image | SQLite database file; its directory is created at startup |
+| `PUBLIC_DIR` | `backend/public` | Compiled Angular app to serve; skipped if it has no `index.html` |
+
+In production Express serves the Angular build, sends `index.html` for
+client-side routes, and returns JSON `404` responses for unknown `/api` routes.
 
 ## When something goes wrong
 
@@ -63,20 +95,18 @@ the full container flow will be completed in the next development step.
 | --- | --- |
 | `npm: command not found` | Install Node.js 22 or later, which includes npm |
 | Angular reports a failed `/api/health` request | Start the backend on port `3000`; the dev server forwards `/api` there |
-| `EADDRINUSE` | Another process is using port `3000` or `4200`; stop it or choose another port |
+| `EADDRINUSE` or `port is already allocated` | Another process is using port `3000` or `4200`; stop it or set `APP_PORT` |
+| `docker-credential-desktop: executable file not found` | `~/.docker/config.json` names a credential helper that is not installed; remove its `credsStore` entry |
 | Docker cannot find a source directory | Run Docker commands from the repository root |
 
 ## Develop
 
 | Path | What |
 | --- | --- |
-| `backend/src/` | Express API and server entry point |
+| `backend/src/` | Express API, configuration, and server entry point |
+| `backend/test/` | Backend tests (Node test runner, against `dist/`) |
 | `frontend/src/` | Angular application |
 | `docs/job-board.md` | Detailed scope and development plan |
-| `Dockerfile` | Multi-stage production container build |
+| `Dockerfile` | Multi-stage production image with a health check |
 | `compose.yaml` | Local container runtime and persistent SQLite volume |
-| `Justfile` | Shortcuts for the container workflow |
-
-The backend reads `HOST` (default `0.0.0.0`) and `PORT` (default `3000`).
-`backend/.env.example` lists these settings. The frontend calls the API through
-the relative `/api` path, using `frontend/proxy.conf.json` during development.
+| `Justfile` | Shortcuts for checks and the container workflow |

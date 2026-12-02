@@ -1,12 +1,26 @@
-import app from "./app.js";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { createApp } from "./app.js";
+import { loadConfig } from "./config.js";
 
-const port = Number(process.env.PORT ?? 3000);
-const host = process.env.HOST ?? "0.0.0.0";
+const config = loadConfig();
 
-if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-  throw new Error(`PORT must be an integer between 1 and 65535; received "${process.env.PORT}"`);
+// SQLite creates the database file but not its directory.
+mkdirSync(path.dirname(config.dbPath), { recursive: true });
+
+const app = createApp({ publicDir: config.publicDir });
+
+const server = app.listen(config.port, config.host, () => {
+  console.info(`Job Board API listening on http://${config.host}:${String(config.port)}`);
+  console.info(`SQLite database path: ${config.dbPath}`);
+});
+
+function shutdown(signal: NodeJS.Signals): void {
+  console.info(`Received ${signal}; shutting down`);
+  server.close((error) => {
+    process.exitCode = error ? 1 : 0;
+  });
 }
 
-app.listen(port, host, () => {
-  console.info(`Job Board API listening on http://${host}:${port}`);
-});
+process.once("SIGTERM", shutdown);
+process.once("SIGINT", shutdown);
