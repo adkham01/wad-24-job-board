@@ -1,23 +1,24 @@
-import { mkdirSync } from "node:fs";
-import path from "node:path";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
+import { initDatabase } from "./db/database.js";
+import { schemaVersion } from "./db/migrations.js";
 
 const config = loadConfig();
 
-// SQLite creates the database file but not its directory.
-mkdirSync(path.dirname(config.dbPath), { recursive: true });
+// Creates the database on first start and applies pending migrations before serving requests.
+const db = initDatabase(config.dbPath);
 
-const app = createApp({ publicDir: config.publicDir });
+const app = createApp({ publicDir: config.publicDir, db });
 
 const server = app.listen(config.port, config.host, () => {
   console.info(`Job Board API listening on http://${config.host}:${String(config.port)}`);
-  console.info(`SQLite database path: ${config.dbPath}`);
+  console.info(`SQLite database: ${config.dbPath} (schema version ${String(schemaVersion(db))})`);
 });
 
 function shutdown(signal: NodeJS.Signals): void {
   console.info(`Received ${signal}; shutting down`);
   server.close((error) => {
+    db.close();
     process.exitCode = error ? 1 : 0;
   });
 }

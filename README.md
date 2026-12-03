@@ -86,6 +86,34 @@ documents them; copy it to `backend/.env` for `npm run dev`.
 | `DB_PATH` | `backend/data/job-board.sqlite`; `/data/job-board.sqlite` in the image | SQLite database file; its directory is created at startup |
 | `PUBLIC_DIR` | `backend/public` | Compiled Angular app to serve; skipped if it has no `index.html` |
 
+## Database
+
+The backend uses SQLite through Node's built-in
+[`node:sqlite`](https://nodejs.org/api/sqlite.html) module, so it needs no
+native package. On start, the server creates the database file and its
+directory if needed, then applies any pending migrations before it accepts
+requests. `GET /api/health` returns `503` if the database stops answering.
+
+- The schema lives in `backend/src/db/migrations.ts`. Each migration has a
+  version number, which SQLite stores in `PRAGMA user_version`.
+- To change the schema, append a migration with the next version. Do not edit
+  a migration that has already run against a database. The server refuses to
+  start against a database whose version is newer than it knows.
+- Foreign keys are enforced, and file databases use WAL journaling.
+
+| Table | Holds |
+| --- | --- |
+| `users` | Candidates and recruiters; emails are unique, ignoring case |
+| `jobs` | Postings owned by a recruiter: `draft`, `published`, or `closed` |
+| `applications` | One per candidate and job: `submitted`, `in_review`, `interview`, `rejected`, or `accepted` |
+
+Deleting a user deletes their jobs and applications; deleting a job deletes
+its applications. The typed data access functions are in `users.ts`, `jobs.ts`,
+and `applications.ts` next to the migrations. Tests use in-memory databases.
+
+To inspect the local database, open `backend/data/job-board.sqlite` with any
+SQLite client, for example `sqlite3`.
+
 In production Express serves the Angular build, sends `index.html` for
 client-side routes, and returns JSON `404` responses for unknown `/api` routes.
 
@@ -95,6 +123,8 @@ client-side routes, and returns JSON `404` responses for unknown `/api` routes.
 | --- | --- |
 | `npm: command not found` | Install Node.js 22 or later, which includes npm |
 | Angular reports a failed `/api/health` request | Start the backend on port `3000`; the dev server forwards `/api` there |
+| `ExperimentalWarning: SQLite is an experimental feature` | Expected on Node.js 22, where `node:sqlite` is marked experimental; the app works normally |
+| `Database schema version N is newer than this application supports` | The database was created by a newer version of the app; use that version or point `DB_PATH` at another file |
 | `EADDRINUSE` or `port is already allocated` | Another process is using port `3000` or `4200`; stop it or set `APP_PORT` |
 | `docker-credential-desktop: executable file not found` | `~/.docker/config.json` names a credential helper that is not installed; remove its `credsStore` entry |
 | Docker cannot find a source directory | Run Docker commands from the repository root |
@@ -104,6 +134,7 @@ client-side routes, and returns JSON `404` responses for unknown `/api` routes.
 | Path | What |
 | --- | --- |
 | `backend/src/` | Express API, configuration, and server entry point |
+| `backend/src/db/` | SQLite connection, migrations, and typed data access |
 | `backend/test/` | Backend tests (Node test runner, against `dist/`) |
 | `frontend/src/` | Angular application |
 | `docs/job-board.md` | Detailed scope and development plan |
