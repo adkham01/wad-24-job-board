@@ -1,0 +1,20 @@
+# Keep the build context small and avoid copying host-built artifacts.
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+backend/public
+backend/data
+**/.env
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+.git
+.github
+.vscode
+docs
+*.md
+Justfile
+compose.yaml
+Dockerfile
+.dockerignore
