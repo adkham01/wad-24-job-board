@@ -62,6 +62,7 @@ page checks `GET /api/health`.
 | `just logs` | Follow the app logs |
 | `just down` | Stop the app; SQLite data is kept |
 | `just reset-data` | Stop the app and **delete** the SQLite volume |
+| `just clean` | Remove build output and local SQLite data; keeps `node_modules` |
 
 Per-project scripts:
 
