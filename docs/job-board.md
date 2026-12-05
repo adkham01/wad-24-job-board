@@ -3,7 +3,7 @@
 Status: Steps 1 and 2, Foundation and the developer and container workflow,
 are complete. Step 3, the backend data layer, is next.
 
-Date: 2026-12-02.
+Date: 2026-12-02. Last updated: 2026-12-05.
 
 The application is a web job board and recruitment tracker for candidates and
 recruiters. Candidates find published jobs, apply, and track their applications.
