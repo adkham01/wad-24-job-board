@@ -55,3 +55,7 @@ ps:
 # Stop the app and DELETE the SQLite volume
 reset-data:
   docker compose down --volumes
+
+# Remove build output and local SQLite data (dependencies are kept)
+clean:
+  rm -rf backend/dist backend/public backend/data frontend/dist frontend/.angular
