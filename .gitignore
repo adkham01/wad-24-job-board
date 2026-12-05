@@ -11,3 +11,8 @@ coverage/
 # Local SQLite data and the Angular build copied into the backend.
 backend/data/
 backend/public/
+
+# Logs and editor leftovers.
+*.log
+npm-debug.log*
+*.swp
