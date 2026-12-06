@@ -1,7 +1,7 @@
 # Job Board and Recruitment Tracker: development plan
 
-Status: Steps 1 to 3, Foundation, the developer and container workflow, and
-the backend data layer, are complete. Step 4, the backend API, is next.
+Status: Steps 1 to 4, up to and including the backend API, are complete. Step 5,
+authentication, is next.
 
 Date: 2026-12-02. Last updated: 2026-12-06.
 
@@ -112,10 +112,12 @@ is a recruiter belong to the API layer in step 4.
 | Recruiter | Review applicants | See applications for owned postings and update their status |
 | Either role | Manage account | Sign in/out and view or update basic profile information |
 
-Job postings are `draft`, `published`, or `closed`. Proposed application
-statuses are `submitted`, `in_review`, `interview`,
-`rejected`, and `accepted`. The transition rules and whether candidates can
-withdraw an application need to be settled before implementing status updates.
+Job postings are `draft`, `published`, or `closed`. A draft can be published, a
+published job closed, and a closed job reopened. Only drafts can be deleted.
+
+Application statuses move from `submitted` to `in_review`, `interview`, then
+`accepted`. Any of the first three can move to `rejected`. `accepted` and
+`rejected` are final.
 
 ## 4. Development plan
 
@@ -147,8 +149,8 @@ depends on a working production build.
 | --- | --- | --- |
 | Authentication/session strategy | Select a simple, secure approach compatible with Angular and Express; do not implement password storage without an established password-hashing library | Step 5 |
 | Recruiter account creation | Decide whether any user can register as a recruiter or whether recruiter accounts are provisioned | Step 5 |
-| Application contents | Start with a cover letter and contact/profile data; decide whether resume upload is in the first release | Step 4 |
-| Application status rules | Use the proposed status set and define valid transitions, withdrawal, and status history | Step 4 |
+| Application contents | Decided in step 4: a cover letter, plus the name and email on the account. No resume upload in the first release | Done |
+| Application status rules | Decided in step 4: see [User flows](#3-user-flows). No withdrawal or status history in the first release | Done |
 | Job fields and filtering | Decided in step 3: title, company, location, workplace (`on_site`, `hybrid`, `remote`), employment type (`full_time`, `part_time`, `contract`, `internship`), description, and an optional yearly salary range. Filters: status, recruiter, workplace, employment type, location text, and search across title, company, and description | Done |
 | SQLite operations in Kubernetes | Run one replica with a persistent volume; move to a server database before requiring multiple writable replicas | Step 10 |
 | API documentation | Add a concise endpoint reference or generated OpenAPI docs once endpoint contracts stabilize | Step 9 |
