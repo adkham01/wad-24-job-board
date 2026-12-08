@@ -87,6 +87,25 @@ documents them; copy it to `backend/.env` for `npm run dev`.
 | `DB_PATH` | `backend/data/job-board.sqlite`; `/data/job-board.sqlite` in the image | SQLite database file; its directory is created at startup |
 | `PUBLIC_DIR` | `backend/public` | Compiled Angular app to serve; skipped if it has no `index.html` |
 
+## API
+
+Requests and responses are JSON. Errors have the form `{ "error": "message" }`.
+Sign-in is not built yet (step 5), so a running server returns `401` for every
+endpoint that needs a role.
+
+| Method and path | Who | Does |
+| --- | --- | --- |
+| `GET /api/jobs` | Anyone | Lists published jobs; filters `search`, `location`, `workplace`, `employmentType` |
+| `GET /api/jobs/:id` | Anyone | Shows a published job; the owner also sees drafts and closed jobs |
+| `GET /api/recruiter/jobs` | Recruiter | Lists own jobs; same filters plus `status` |
+| `POST /api/jobs` | Recruiter | Creates a draft or published job |
+| `PATCH /api/jobs/:id` | Owner | Edits, publishes, closes, or reopens a job |
+| `DELETE /api/jobs/:id` | Owner | Deletes a draft |
+| `POST /api/jobs/:id/applications` | Candidate | Applies with a `coverLetter`, once per job |
+| `GET /api/applications` | Candidate | Lists own applications |
+| `GET /api/jobs/:id/applications` | Owner | Lists a job's applications |
+| `PATCH /api/applications/:id` | Owner | Changes an application's `status` |
+
 ## Database
 
 The backend uses SQLite through Node's built-in
@@ -135,6 +154,7 @@ client-side routes, and returns JSON `404` responses for unknown `/api` routes.
 | Path | What |
 | --- | --- |
 | `backend/src/` | Express API, configuration, and server entry point |
+| `backend/src/api/` | API routes, validation, and status rules |
 | `backend/src/db/` | SQLite connection, migrations, and typed data access |
 | `backend/test/` | Backend tests (Node test runner, against `dist/`) |
 | `frontend/src/` | Angular application |
