@@ -1,9 +1,9 @@
 # Job Board and Recruitment Tracker: development plan
 
-Status: Steps 1 and 2, Foundation and the developer and container workflow,
-are complete. Step 3, the backend data layer, is next.
+Status: Steps 1 to 3, Foundation, the developer and container workflow, and
+the backend data layer, are complete. Step 4, the backend API, is next.
 
-Date: 2026-12-02. Last updated: 2026-12-05.
+Date: 2026-12-02. Last updated: 2026-12-06.
 
 The application is a web job board and recruitment tracker for candidates and
 recruiters. Candidates find published jobs, apply, and track their applications.
@@ -84,6 +84,24 @@ routes.
 Both projects use TypeScript 6.0: typescript-eslint, which the lint setup
 relies on, does not yet support TypeScript 7.
 
+### Data layer
+
+The backend uses Node's built-in `node:sqlite` module rather than a native
+package, so the image needs no build tools. Node.js 22 marks the module as
+experimental and prints a warning at startup.
+
+- Versioned migrations in `backend/src/db/migrations.ts` run at startup, each
+  in a transaction, and record the schema version in `PRAGMA user_version`.
+- Tables are `users`, `jobs`, and `applications`, declared `STRICT`. `CHECK`
+  constraints limit roles and statuses to known values, foreign keys cascade
+  deletes, and a candidate can apply to a job only once.
+- Typed functions in `backend/src/db/` map rows to camelCase objects. Only the
+  sign-in lookup returns the password hash.
+- Timestamps are ISO 8601 UTC text with milliseconds.
+
+Ownership checks, status transition rules, and validating that a job's owner
+is a recruiter belong to the API layer in step 4.
+
 ## 3. User flows
 
 | User | Flow | Main behavior |
@@ -94,7 +112,8 @@ relies on, does not yet support TypeScript 7.
 | Recruiter | Review applicants | See applications for owned postings and update their status |
 | Either role | Manage account | Sign in/out and view or update basic profile information |
 
-Proposed application statuses are `submitted`, `in_review`, `interview`,
+Job postings are `draft`, `published`, or `closed`. Proposed application
+statuses are `submitted`, `in_review`, `interview`,
 `rejected`, and `accepted`. The transition rules and whether candidates can
 withdraw an application need to be settled before implementing status updates.
 
@@ -130,7 +149,7 @@ depends on a working production build.
 | Recruiter account creation | Decide whether any user can register as a recruiter or whether recruiter accounts are provisioned | Step 5 |
 | Application contents | Start with a cover letter and contact/profile data; decide whether resume upload is in the first release | Step 4 |
 | Application status rules | Use the proposed status set and define valid transitions, withdrawal, and status history | Step 4 |
-| Job fields and filtering | Define required fields and supported filters before implementing the schema and UI | Steps 3 and 4 |
+| Job fields and filtering | Decided in step 3: title, company, location, workplace (`on_site`, `hybrid`, `remote`), employment type (`full_time`, `part_time`, `contract`, `internship`), description, and an optional yearly salary range. Filters: status, recruiter, workplace, employment type, location text, and search across title, company, and description | Done |
 | SQLite operations in Kubernetes | Run one replica with a persistent volume; move to a server database before requiring multiple writable replicas | Step 10 |
 | API documentation | Add a concise endpoint reference or generated OpenAPI docs once endpoint contracts stabilize | Step 9 |
 
