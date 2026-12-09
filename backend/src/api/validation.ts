@@ -63,3 +63,22 @@ export function id(value: unknown): number {
 
   return parsed;
 }
+
+export function email(value: unknown): string {
+  const address = text(value, "email", 254);
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+    throw new ApiError(400, "email must be a valid email address");
+  }
+
+  return address;
+}
+
+/** Not trimmed: spaces are part of a password. */
+export function password(value: unknown): string {
+  if (typeof value !== "string" || value.length < 8 || value.length > 128) {
+    throw new ApiError(400, "password must be 8 to 128 characters");
+  }
+
+  return value;
+}

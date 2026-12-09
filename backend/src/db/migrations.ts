@@ -66,6 +66,19 @@ export const migrations: readonly Migration[] = [
       CREATE INDEX applications_candidate_id ON applications (candidate_id);
     `,
   },
+  {
+    version: 2,
+    name: "create sessions",
+    sql: `
+      CREATE TABLE sessions (
+        token_hash TEXT    PRIMARY KEY,
+        user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        expires_at TEXT    NOT NULL
+      ) STRICT;
+
+      CREATE INDEX sessions_user_id ON sessions (user_id);
+    `,
+  },
 ];
 
 export function schemaVersion(db: DatabaseSync): number {

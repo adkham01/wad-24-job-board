@@ -2,7 +2,7 @@ import type { Request } from "express";
 import type { User, UserRole } from "../db/users.js";
 import { ApiError } from "./errors.js";
 
-/** Identifies who sent a request, or undefined for a visitor. Sign-in arrives in step 5. */
+/** Identifies who sent a request, or undefined for a visitor. */
 export type Authenticate = (request: Request) => User | undefined;
 
 export function requireRole(authenticate: Authenticate, request: Request, role: UserRole): User {
