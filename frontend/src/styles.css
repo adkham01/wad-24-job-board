@@ -1,1 +1,57 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --ink: #18251f;
+  --muted: #4b5a52;
+  --line: #dce5df;
+  --accent: #176b54;
+  --accent-ink: #fff;
+  --danger: #a12c2c;
+  --surface: #fff;
+  --page: #f5f8f6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+  margin: 0;
+}
+
+h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); letter-spacing: -0.03em; line-height: 1.15; margin: 1.5rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.25rem; }
+a { color: var(--accent); }
+p { margin: 0.25rem 0 0.75rem; }
+:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+main:focus { outline: none; }
+
+.container { margin: 0 auto; max-width: 64rem; padding: 0 1.25rem 3rem; }
+.muted { color: var(--muted); }
+
+.skip-link { background: var(--ink); color: #fff; left: 0.5rem; padding: 0.5rem 1rem; position: absolute; top: -4rem; z-index: 10; }
+.skip-link:focus { top: 0.5rem; }
+
+.site-header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: space-between; padding-bottom: 0.75rem; padding-top: 0.75rem; }
+.brand { color: var(--ink); font-size: 1.25rem; font-weight: 800; text-decoration: none; }
+nav { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+nav a:not(.button) { color: var(--ink); padding: 0.25rem 0; text-decoration: none; }
+nav a.active { border-bottom: 2px solid var(--accent); font-weight: 600; }
+
+.button { background: var(--surface); border: 1px solid var(--accent); border-radius: 0.5rem; color: var(--accent); cursor: pointer; display: inline-block; font: inherit; font-weight: 600; padding: 0.5rem 1rem; text-decoration: none; }
+.button.primary { background: var(--accent); color: var(--accent-ink); }
+.button:disabled { cursor: progress; opacity: 0.6; }
+
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); list-style: none; margin: 0; padding: 0; }
+.card, .state { background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.25rem; }
+.state { max-width: 32rem; }
+.state-error { border-color: var(--danger); color: var(--danger); }
+.badge { background: #e3f1ec; border-radius: 1rem; color: var(--accent); font-size: 0.875rem; font-weight: 600; padding: 0.125rem 0.75rem; }
+.description { white-space: pre-wrap; }
+
+.filters { align-items: end; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); margin-bottom: 1.5rem; }
+.form { display: grid; gap: 1rem; max-width: 24rem; }
+label { display: grid; font-weight: 600; gap: 0.25rem; }
+input, select { background: var(--surface); border: 1px solid #8a9a91; border-radius: 0.5rem; color: inherit; font: inherit; padding: 0.5rem 0.75rem; width: 100%; }
+.field-error { color: var(--danger); font-weight: 600; margin: 0; }
