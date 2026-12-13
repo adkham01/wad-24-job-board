@@ -68,3 +68,8 @@ export function findUserCredentials(db: DatabaseSync, email: string): UserCreden
   const row = db.prepare(`SELECT ${COLUMNS} FROM users WHERE email = ?`).get(email.trim()) as UserRow | undefined;
   return row && { ...toUser(row), passwordHash: row.password_hash };
 }
+
+export function updateUserName(db: DatabaseSync, id: number, name: string): User | undefined {
+  db.prepare("UPDATE users SET name = ? WHERE id = ?").run(name.trim(), id);
+  return findUserById(db, id);
+}

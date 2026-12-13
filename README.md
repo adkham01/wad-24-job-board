@@ -86,15 +86,24 @@ documents them; copy it to `backend/.env` for `npm run dev`.
 | `PORT` | `3000` | Port the server listens on |
 | `DB_PATH` | `backend/data/job-board.sqlite`; `/data/job-board.sqlite` in the image | SQLite database file; its directory is created at startup |
 | `PUBLIC_DIR` | `backend/public` | Compiled Angular app to serve; skipped if it has no `index.html` |
+| `COOKIE_SECURE` | `false` | Set to `true` when the app is served over HTTPS |
 
 ## API
 
 Requests and responses are JSON. Errors have the form `{ "error": "message" }`.
-Sign-in is not built yet (step 5), so a running server returns `401` for every
-endpoint that needs a role.
+
+Registering or signing in sets a `session` cookie (`HttpOnly`,
+`SameSite=Strict`) that lasts 7 days. Passwords are stored as Argon2id hashes
+and sessions as hashes of their tokens. Anyone can register as a candidate or a
+recruiter. Sign-in attempts are not rate limited.
 
 | Method and path | Who | Does |
 | --- | --- | --- |
+| `POST /api/auth/register` | Anyone | Creates an account from `email`, `password` (8 to 128 characters), `name`, and `role`, and signs in |
+| `POST /api/auth/login` | Anyone | Signs in with `email` and `password` |
+| `POST /api/auth/logout` | Anyone | Ends the session |
+| `GET /api/auth/me` | Signed in | Shows the account |
+| `PATCH /api/auth/me` | Signed in | Changes the `name` |
 | `GET /api/jobs` | Anyone | Lists published jobs; filters `search`, `location`, `workplace`, `employmentType` |
 | `GET /api/jobs/:id` | Anyone | Shows a published job; the owner also sees drafts and closed jobs |
 | `GET /api/recruiter/jobs` | Recruiter | Lists own jobs; same filters plus `status` |
@@ -125,6 +134,7 @@ requests. `GET /api/health` returns `503` if the database stops answering.
 | --- | --- |
 | `users` | Candidates and recruiters; emails are unique, ignoring case |
 | `jobs` | Postings owned by a recruiter: `draft`, `published`, or `closed` |
+| `sessions` | Signed-in sessions and when they expire |
 | `applications` | One per candidate and job: `submitted`, `in_review`, `interview`, `rejected`, or `accepted` |
 
 Deleting a user deletes their jobs and applications; deleting a job deletes

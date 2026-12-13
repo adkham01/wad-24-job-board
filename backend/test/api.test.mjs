@@ -30,7 +30,7 @@ beforeEach(async () => {
   candidate = user("cara", "candidate");
   otherCandidate = user("carl", "candidate");
 
-  // Stands in for sign-in until step 5; exists only in tests.
+  // Skips sign-in, which auth.test.mjs covers, to test the other rules.
   const authenticate = (request) => findUserById(db, Number(request.get("x-test-user") ?? 0));
   server = createApp({ db, authenticate }).listen(0, "127.0.0.1");
   await once(server, "listening");

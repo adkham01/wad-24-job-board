@@ -18,6 +18,7 @@ test("reads values from the environment", () => {
     PORT: "8080",
     DB_PATH: "/data/job-board.sqlite",
     PUBLIC_DIR: "/srv/public",
+    COOKIE_SECURE: "true",
   });
 
   assert.deepEqual(config, {
@@ -25,10 +26,15 @@ test("reads values from the environment", () => {
     port: 8080,
     dbPath: "/data/job-board.sqlite",
     publicDir: "/srv/public",
+    secureCookies: true,
   });
 });
 
 test("rejects an invalid port", () => {
   assert.throws(() => loadConfig({ PORT: "70000" }), /PORT must be an integer/);
   assert.throws(() => loadConfig({ PORT: "abc" }), /PORT must be an integer/);
+});
+
+test("rejects an invalid cookie flag", () => {
+  assert.throws(() => loadConfig({ COOKIE_SECURE: "yes" }), /COOKIE_SECURE must be true or false/);
 });

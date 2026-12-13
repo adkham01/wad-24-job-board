@@ -18,9 +18,9 @@ describe("migrations", () => {
   test("create the schema in an empty database", () => {
     const db = openDatabase(IN_MEMORY);
 
-    assert.deepEqual(migrate(db), [1]);
+    assert.deepEqual(migrate(db), [1, 2]);
     assert.equal(schemaVersion(db), migrations.at(-1).version);
-    assert.deepEqual(tableNames(db), ["applications", "jobs", "users"]);
+    assert.deepEqual(tableNames(db), ["applications", "jobs", "sessions", "users"]);
     db.close();
   });
 
@@ -33,10 +33,10 @@ describe("migrations", () => {
 
   test("apply only newer migrations", () => {
     const db = initDatabase(IN_MEMORY);
-    const next = { version: 2, name: "add notes", sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY)" };
+    const next = { version: 3, name: "add notes", sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY)" };
 
-    assert.deepEqual(migrate(db, [...migrations, next]), [2]);
-    assert.equal(schemaVersion(db), 2);
+    assert.deepEqual(migrate(db, [...migrations, next]), [3]);
+    assert.equal(schemaVersion(db), 3);
     assert.ok(tableNames(db).includes("notes"));
     db.close();
   });
@@ -44,13 +44,13 @@ describe("migrations", () => {
   test("roll back a failing migration", () => {
     const db = initDatabase(IN_MEMORY);
     const broken = {
-      version: 2,
+      version: 3,
       name: "broken",
       sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY); INSERT INTO missing VALUES (1);",
     };
 
     assert.throws(() => migrate(db, [...migrations, broken]), /no such table: missing/);
-    assert.equal(schemaVersion(db), 1);
+    assert.equal(schemaVersion(db), 2);
     assert.ok(!tableNames(db).includes("notes"));
     db.close();
   });
