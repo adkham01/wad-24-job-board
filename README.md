@@ -50,6 +50,13 @@ Open [http://localhost:4200](http://localhost:4200). The Angular dev server
 proxies `/api` requests to the backend at `http://localhost:3000`; the starter
 page checks `GET /api/health`.
 
+## Using the app
+
+Anyone can search and filter published jobs on the home page; the filters are
+kept in the URL, so a search can be bookmarked or shared. Recruiters create,
+edit, publish, close, reopen, and delete draft postings under **My postings**.
+Submitting and reviewing applications in the browser comes in step 8.
+
 ## Commands
 
 | Command | What it does |

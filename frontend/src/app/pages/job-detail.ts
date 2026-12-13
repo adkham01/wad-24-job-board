@@ -1,14 +1,15 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
-import { EMPLOYMENT_LABELS, WORKPLACE_LABELS } from '../core/models';
+import { EMPLOYMENT_LABELS, JOB_STATUS_LABELS, WORKPLACE_LABELS } from '../core/models';
 import { State } from '../ui/state';
 import { loader } from '../ui/loader';
 import { salaryRange } from '../ui/format';
 
 @Component({
-  imports: [RouterLink, State],
+  imports: [DatePipe, RouterLink, State],
   template: `
     <p><a routerLink="/">← All jobs</a></p>
 
@@ -25,19 +26,28 @@ import { salaryRange } from '../ui/format';
             {{ workplaceLabels[j.workplace] }} · {{ employmentLabels[j.employmentType] }}
             @if (salary(j); as range) { · {{ range }} }
           </p>
+          <p class="muted">Posted {{ j.createdAt | date: 'mediumDate' }}</p>
           <p class="description">{{ j.description }}</p>
         </article>
 
-        <section aria-labelledby="apply-heading" class="card">
-          <h2 id="apply-heading">Apply</h2>
-          @if (!auth.user()) {
-            <p><a routerLink="/login" [queryParams]="{ next: '/jobs/' + j.id }">Sign in</a> as a candidate to apply.</p>
-          } @else if (auth.isCandidate()) {
-            <p class="muted">Applying arrives with application tracking.</p>
-          } @else {
-            <p class="muted">Recruiter accounts cannot apply to jobs.</p>
-          }
-        </section>
+        @if (auth.user()?.id === j.recruiterId) {
+          <section aria-labelledby="owner-heading" class="card">
+            <h2 id="owner-heading">Your posting</h2>
+            <p><span class="badge">{{ statusLabels[j.status] }}</span></p>
+            <p><a [routerLink]="['/recruiter/jobs', j.id, 'edit']">Edit posting</a></p>
+          </section>
+        } @else {
+          <section aria-labelledby="apply-heading" class="card">
+            <h2 id="apply-heading">Apply</h2>
+            @if (!auth.user()) {
+              <p><a routerLink="/login" [queryParams]="{ next: '/jobs/' + j.id }">Sign in</a> as a candidate to apply.</p>
+            } @else if (auth.isCandidate()) {
+              <p class="muted">Applying arrives with application tracking.</p>
+            } @else {
+              <p class="muted">Recruiter accounts cannot apply to jobs.</p>
+            }
+          </section>
+        }
       }
     }
   `,
@@ -50,6 +60,7 @@ export class JobDetail implements OnInit {
   protected readonly job = loader(() => this.api.job(Number(this.id())));
   protected readonly workplaceLabels = WORKPLACE_LABELS;
   protected readonly employmentLabels = EMPLOYMENT_LABELS;
+  protected readonly statusLabels = JOB_STATUS_LABELS;
   protected readonly salary = salaryRange;
 
   ngOnInit(): void {

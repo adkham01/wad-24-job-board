@@ -1,9 +1,9 @@
 # Job Board and Recruitment Tracker: development plan
 
-Status: Steps 1 to 6, up to and including the frontend foundation, are
-complete. Step 7, job discovery and posting management, is next.
+Status: Steps 1 to 7, up to and including job discovery and posting
+management, are complete. Step 8, application tracking, is next.
 
-Date: 2026-12-02. Last updated: 2026-12-09.
+Date: 2026-12-02. Last updated: 2026-12-13.
 
 The application is a web job board and recruitment tracker for candidates and
 recruiters. Candidates find published jobs, apply, and track their applications.
