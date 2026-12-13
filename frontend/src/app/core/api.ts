@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
+  ApplicationStatus,
   CandidateApplication,
   Job,
   JobApplication,
@@ -109,5 +110,9 @@ export class Api {
     return this.http
       .get<{ applications: JobApplication[] }>(`/api/jobs/${jobId}/applications`)
       .pipe(map((r) => r.applications));
+  }
+
+  setApplicationStatus(id: number, status: ApplicationStatus): Observable<void> {
+    return this.http.patch<void>(`/api/applications/${id}`, { status });
   }
 }

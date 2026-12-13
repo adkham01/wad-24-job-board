@@ -61,3 +61,4 @@ input, select, textarea { background: var(--surface); border: 1px solid #8a9a91;
 .page-head { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; }
 .toolbar { margin-bottom: 1rem; max-width: 14rem; }
 .button.danger { border-color: var(--danger); color: var(--danger); }
+.cards.single { grid-template-columns: minmax(0, 48rem); }

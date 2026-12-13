@@ -7,9 +7,10 @@ import { EMPLOYMENT_LABELS, JOB_STATUS_LABELS, WORKPLACE_LABELS } from '../core/
 import { State } from '../ui/state';
 import { loader } from '../ui/loader';
 import { salaryRange } from '../ui/format';
+import { ApplyForm } from './apply-form';
 
 @Component({
-  imports: [DatePipe, RouterLink, State],
+  imports: [ApplyForm, DatePipe, RouterLink, State],
   template: `
     <p><a routerLink="/">← All jobs</a></p>
 
@@ -34,7 +35,12 @@ import { salaryRange } from '../ui/format';
           <section aria-labelledby="owner-heading" class="card">
             <h2 id="owner-heading">Your posting</h2>
             <p><span class="badge">{{ statusLabels[j.status] }}</span></p>
-            <p><a [routerLink]="['/recruiter/jobs', j.id, 'edit']">Edit posting</a></p>
+            <p class="actions">
+              <a [routerLink]="['/recruiter/jobs', j.id, 'edit']">Edit posting</a>
+              @if (j.status !== 'draft') {
+                <a [routerLink]="['/recruiter/jobs', j.id, 'applications']">Review applications</a>
+              }
+            </p>
           </section>
         } @else {
           <section aria-labelledby="apply-heading" class="card">
@@ -42,7 +48,7 @@ import { salaryRange } from '../ui/format';
             @if (!auth.user()) {
               <p><a routerLink="/login" [queryParams]="{ next: '/jobs/' + j.id }">Sign in</a> as a candidate to apply.</p>
             } @else if (auth.isCandidate()) {
-              <p class="muted">Applying arrives with application tracking.</p>
+              <app-apply-form [jobId]="j.id" />
             } @else {
               <p class="muted">Recruiter accounts cannot apply to jobs.</p>
             }

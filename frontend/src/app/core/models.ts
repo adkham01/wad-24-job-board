@@ -97,6 +97,15 @@ export const APPLICATION_LABELS: Record<ApplicationStatus, string> = {
   accepted: 'Accepted',
 };
 
+/** The changes the server allows; `rejected` and `accepted` are final. */
+export const NEXT_APPLICATION_STATUSES: Record<ApplicationStatus, ApplicationStatus[]> = {
+  submitted: ['in_review', 'rejected'],
+  in_review: ['interview', 'rejected'],
+  interview: ['accepted', 'rejected'],
+  rejected: [],
+  accepted: [],
+};
+
 export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
   draft: 'Draft',
   published: 'Published',

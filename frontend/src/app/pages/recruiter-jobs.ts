@@ -46,6 +46,9 @@ import { loader } from '../ui/loader';
                 <p><span class="badge">{{ labels[job.status] }}</span></p>
                 <div class="actions">
                   <a class="button" [routerLink]="['/recruiter/jobs', job.id, 'edit']">Edit</a>
+                  @if (job.status !== 'draft') {
+                    <a class="button" [routerLink]="['/recruiter/jobs', job.id, 'applications']">Applications</a>
+                  }
                   @switch (job.status) {
                     @case ('draft') {
                       <button type="button" class="button primary" [disabled]="busy()" (click)="setStatus(job, 'published')">Publish</button>

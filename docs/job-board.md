@@ -1,7 +1,7 @@
 # Job Board and Recruitment Tracker: development plan
 
-Status: Steps 1 to 7, up to and including job discovery and posting
-management, are complete. Step 8, application tracking, is next.
+Status: Steps 1 to 8, up to and including application tracking, are complete.
+Step 9, release verification, is next.
 
 Date: 2026-12-02. Last updated: 2026-12-13.
 
