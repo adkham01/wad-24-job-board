@@ -55,7 +55,9 @@ page checks `GET /api/health`.
 Anyone can search and filter published jobs on the home page; the filters are
 kept in the URL, so a search can be bookmarked or shared. Recruiters create,
 edit, publish, close, reopen, and delete draft postings under **My postings**.
-Submitting and reviewing applications in the browser comes in step 8.
+Candidates apply with a cover letter on a job's page and follow each
+application's status under **My applications**. Recruiters open **Applications**
+on a posting to review candidates and move them through the permitted statuses.
 
 ## Commands
 
