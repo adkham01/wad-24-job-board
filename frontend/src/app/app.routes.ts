@@ -1,3 +1,28 @@
 import { Routes } from '@angular/router';
+import { requireRole, visitorsOnly } from './core/guards';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  { path: '', title: 'Find a job', pathMatch: 'full', loadComponent: () => import('./pages/jobs').then((m) => m.Jobs) },
+  { path: 'jobs/:id', title: 'Job', loadComponent: () => import('./pages/job-detail').then((m) => m.JobDetail) },
+  { path: 'login', title: 'Sign in', canActivate: [visitorsOnly], loadComponent: () => import('./pages/sign-in').then((m) => m.SignIn) },
+  { path: 'register', title: 'Register', canActivate: [visitorsOnly], loadComponent: () => import('./pages/register').then((m) => m.Register) },
+  {
+    path: 'applications',
+    title: 'My applications',
+    canActivate: [requireRole('candidate')],
+    loadComponent: () => import('./pages/my-applications').then((m) => m.MyApplications),
+  },
+  {
+    path: 'recruiter/jobs',
+    title: 'My postings',
+    canActivate: [requireRole('recruiter')],
+    loadComponent: () => import('./pages/recruiter-jobs').then((m) => m.RecruiterJobs),
+  },
+  {
+    path: 'forbidden',
+    title: 'No access',
+    loadComponent: () => import('./pages/message').then((m) => m.Message),
+    data: { heading: 'No access', text: 'Your account type cannot open this page.' },
+  },
+  { path: '**', title: 'Not found', loadComponent: () => import('./pages/message').then((m) => m.Message) },
+];

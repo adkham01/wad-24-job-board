@@ -1,27 +1,39 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { Auth } from './core/auth';
+import { routes } from './app.routes';
 
-describe('App', () => {
+describe('App shell', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     }).compileComponents();
   });
 
-  it('renders the project heading and checks the backend health endpoint', () => {
+  it('shows sign-in links to visitors and a skip link', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const request = TestBed.inject(HttpTestingController).expectOne('/api/health');
+    const page = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.querySelector('h1')?.textContent).toContain('Job Board');
-    request.flush({ status: 'ok' });
+    expect(page.querySelector('.skip-link')).not.toBeNull();
+    expect(page.textContent).toContain('Sign in');
+    expect(page.textContent).not.toContain('My postings');
+  });
+
+  it('shows recruiter navigation once signed in', () => {
+    const fixture = TestBed.createComponent(App);
+    TestBed.inject(Auth).user.set({
+      id: 1, email: 'r@example.com', name: 'Rae', role: 'recruiter', createdAt: '',
+    });
     fixture.detectChanges();
-    expect(compiled.querySelector('[role="status"]')?.textContent).toContain('API is available');
+    const page = fixture.nativeElement as HTMLElement;
 
+    expect(page.textContent).toContain('My postings');
+    expect(page.textContent).toContain('Sign out');
     TestBed.inject(HttpTestingController).verify();
   });
 });
