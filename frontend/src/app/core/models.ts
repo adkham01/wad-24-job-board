@@ -30,6 +30,19 @@ export interface Job {
   updatedAt: string;
 }
 
+/** What a recruiter sends when creating or editing a posting. */
+export type JobInput = Pick<
+  Job,
+  | 'title'
+  | 'company'
+  | 'location'
+  | 'workplace'
+  | 'employmentType'
+  | 'description'
+  | 'salaryMin'
+  | 'salaryMax'
+>;
+
 export interface JobFilters {
   search?: string;
   location?: string;

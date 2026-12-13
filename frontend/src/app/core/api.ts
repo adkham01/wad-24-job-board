@@ -6,6 +6,8 @@ import {
   Job,
   JobApplication,
   JobFilters,
+  JobInput,
+  JobStatus,
   Registration,
   User,
 } from './models';
@@ -34,8 +36,9 @@ function query(filters: JobFilters): HttpParams {
   let params = new HttpParams();
 
   for (const [key, value] of Object.entries(filters)) {
-    if (value) {
-      params = params.set(key, value);
+    const trimmed = value?.trim(); // the server rejects a filter that is only spaces
+    if (trimmed) {
+      params = params.set(key, trimmed);
     }
   }
 
@@ -77,6 +80,18 @@ export class Api {
     return this.http
       .get<{ jobs: Job[] }>('/api/recruiter/jobs', { params: query(filters) })
       .pipe(map((r) => r.jobs));
+  }
+
+  createJob(job: JobInput & { status: 'draft' | 'published' }): Observable<Job> {
+    return this.http.post<{ job: Job }>('/api/jobs', job).pipe(map((r) => r.job));
+  }
+
+  updateJob(id: number, changes: Partial<JobInput> & { status?: JobStatus }): Observable<Job> {
+    return this.http.patch<{ job: Job }>(`/api/jobs/${id}`, changes).pipe(map((r) => r.job));
+  }
+
+  deleteJob(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/jobs/${id}`);
   }
 
   // Applications

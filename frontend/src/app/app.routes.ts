@@ -19,6 +19,18 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/recruiter-jobs').then((m) => m.RecruiterJobs),
   },
   {
+    path: 'recruiter/jobs/new',
+    title: 'New posting',
+    canActivate: [requireRole('recruiter')],
+    loadComponent: () => import('./pages/job-form').then((m) => m.JobForm),
+  },
+  {
+    path: 'recruiter/jobs/:id/edit',
+    title: 'Edit posting',
+    canActivate: [requireRole('recruiter')],
+    loadComponent: () => import('./pages/job-form').then((m) => m.JobForm),
+  },
+  {
     path: 'forbidden',
     title: 'No access',
     loadComponent: () => import('./pages/message').then((m) => m.Message),
