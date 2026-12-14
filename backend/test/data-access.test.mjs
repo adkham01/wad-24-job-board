@@ -5,8 +5,9 @@ import {
   findApplicationById,
   listApplicationsByCandidate,
   listApplicationsByJob,
-  updateApplicationStatus,
+  updateApplicationStage,
 } from "../dist/db/applications.js";
+import { createEntry } from "../dist/db/catalog.js";
 import { IN_MEMORY, initDatabase } from "../dist/db/database.js";
 import { createJob, deleteJob, findJobById, listJobs, updateJob } from "../dist/db/jobs.js";
 import { containsPattern, isUniqueViolation } from "../dist/db/sql.js";
@@ -16,6 +17,7 @@ let db;
 
 beforeEach(() => {
   db = initDatabase(IN_MEMORY);
+  createEntry(db, "categories", "IT"); // gets id 1
 });
 
 afterEach(() => {
@@ -33,6 +35,8 @@ function candidate(email = "carl@example.com") {
 function job(recruiterId, fields = {}) {
   return createJob(db, {
     recruiterId,
+    categoryId: 1,
+    deadline: "2999-01-01",
     title: "Backend Engineer",
     company: "Acme",
     location: "Berlin, Germany",
@@ -168,7 +172,7 @@ describe("jobs", () => {
 });
 
 describe("applications", () => {
-  test("create a submitted application and find it", () => {
+  test("create a new application and find it", () => {
     const posted = job(recruiter().id, { status: "published" });
     const applicant = candidate();
     const application = createApplication(db, {
@@ -177,7 +181,7 @@ describe("applications", () => {
       coverLetter: "I would love to join.",
     });
 
-    assert.equal(application.status, "submitted");
+    assert.equal(application.stage, "new");
     assert.equal(application.coverLetter, "I would love to join.");
     assert.deepEqual(findApplicationById(db, application.id), application);
     assert.equal(findApplicationById(db, 999), undefined);
@@ -209,8 +213,8 @@ describe("applications", () => {
     assert.deepEqual(
       listed.map((application) => application.job),
       [
-        { title: "Second", company: "Acme", status: "closed" },
-        { title: "First", company: "Acme", status: "published" },
+        { title: "Second", company: "Acme", status: "closed", deadline: "2999-01-01" },
+        { title: "First", company: "Acme", status: "published", deadline: "2999-01-01" },
       ],
     );
   });
@@ -232,14 +236,14 @@ describe("applications", () => {
     assert.deepEqual(listApplicationsByJob(db, 999), []);
   });
 
-  test("update an application's status", () => {
+  test("update an application's stage", () => {
     const posted = job(recruiter().id, { status: "published" });
     const application = createApplication(db, { jobId: posted.id, candidateId: candidate().id });
 
-    const updated = updateApplicationStatus(db, application.id, "interview");
+    const updated = updateApplicationStage(db, application.id, "interview");
 
-    assert.equal(updated.status, "interview");
-    assert.equal(updateApplicationStatus(db, 999, "accepted"), undefined);
-    assert.throws(() => updateApplicationStatus(db, application.id, "hired"), /CHECK constraint failed/);
+    assert.equal(updated.stage, "interview");
+    assert.equal(updateApplicationStage(db, 999, "hired"), undefined);
+    assert.throws(() => updateApplicationStage(db, application.id, "accepted"), /CHECK constraint failed/);
   });
 });

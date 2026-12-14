@@ -18,9 +18,9 @@ describe("migrations", () => {
   test("create the schema in an empty database", () => {
     const db = openDatabase(IN_MEMORY);
 
-    assert.deepEqual(migrate(db), [1, 2]);
+    assert.deepEqual(migrate(db), [1, 2, 3, 4, 5]);
     assert.equal(schemaVersion(db), migrations.at(-1).version);
-    assert.deepEqual(tableNames(db), ["applications", "jobs", "sessions", "users"]);
+    assert.deepEqual(tableNames(db), ["applications", "audit_events", "categories", "job_skills", "jobs", "notes", "sessions", "skills", "user_skills", "users"]);
     db.close();
   });
 
@@ -33,25 +33,25 @@ describe("migrations", () => {
 
   test("apply only newer migrations", () => {
     const db = initDatabase(IN_MEMORY);
-    const next = { version: 3, name: "add notes", sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY)" };
+    const next = { version: 6, name: "add extras", sql: "CREATE TABLE extras (id INTEGER PRIMARY KEY)" };
 
-    assert.deepEqual(migrate(db, [...migrations, next]), [3]);
-    assert.equal(schemaVersion(db), 3);
-    assert.ok(tableNames(db).includes("notes"));
+    assert.deepEqual(migrate(db, [...migrations, next]), [6]);
+    assert.equal(schemaVersion(db), 6);
+    assert.ok(tableNames(db).includes("extras"));
     db.close();
   });
 
   test("roll back a failing migration", () => {
     const db = initDatabase(IN_MEMORY);
     const broken = {
-      version: 3,
+      version: 6,
       name: "broken",
-      sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY); INSERT INTO missing VALUES (1);",
+      sql: "CREATE TABLE extras (id INTEGER PRIMARY KEY); INSERT INTO missing VALUES (1);",
     };
 
     assert.throws(() => migrate(db, [...migrations, broken]), /no such table: missing/);
-    assert.equal(schemaVersion(db), 2);
-    assert.ok(!tableNames(db).includes("notes"));
+    assert.equal(schemaVersion(db), 5);
+    assert.ok(!tableNames(db).includes("extras"));
     db.close();
   });
 
@@ -64,6 +64,31 @@ describe("migrations", () => {
   });
 });
 
+describe("rebuilding the users table", () => {
+  test("keeps jobs, applications, and sessions", () => {
+    const db = openDatabase(IN_MEMORY);
+    migrate(db, migrations.slice(0, 2));
+    db.exec(`
+      INSERT INTO users (id, email, password_hash, name, role) VALUES
+        (1, 'r@example.com', 'h', 'R', 'recruiter'), (2, 'c@example.com', 'h', 'C', 'candidate');
+      INSERT INTO jobs (id, recruiter_id, title, company, location, workplace, employment_type, description)
+        VALUES (1, 1, 'Engineer', 'Acme', 'Berlin', 'remote', 'full_time', 'Build');
+      INSERT INTO applications (job_id, candidate_id) VALUES (1, 2);
+      INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('t', 2, '2999-01-01');
+    `);
+
+    migrate(db);
+
+    for (const [table, rows] of [["users", 2], ["jobs", 1], ["applications", 1], ["sessions", 1]]) {
+      assert.equal(db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n, rows, table);
+    }
+    assert.throws(() => db.exec("INSERT INTO applications (job_id, candidate_id) VALUES (1, 99)"), /FOREIGN KEY/);
+    assert.equal(db.prepare("SELECT stage FROM applications").get().stage, "new");
+    assert.equal(db.prepare("SELECT c.name FROM jobs j JOIN categories c ON c.id = j.category_id").get().name, "Other");
+    db.close();
+  });
+});
+
 describe("schema constraints", () => {
   let db;
 
@@ -72,6 +97,7 @@ describe("schema constraints", () => {
     db.exec(`
       INSERT INTO users (id, email, password_hash, name, role)
       VALUES (1, 'rita@example.com', 'hash', 'Rita', 'recruiter');
+      INSERT INTO categories (id, name) VALUES (1, 'IT');
     `);
   });
 
@@ -81,8 +107,8 @@ describe("schema constraints", () => {
     assert.throws(
       () =>
         db.exec(`
-          INSERT INTO jobs (recruiter_id, title, company, location, workplace, employment_type, description)
-          VALUES (42, 'Engineer', 'Acme', 'Berlin', 'remote', 'full_time', 'Build things');
+          INSERT INTO jobs (recruiter_id, category_id, deadline, title, company, location, workplace, employment_type, description)
+          VALUES (42, 1, '2999-01-01', 'Engineer', 'Acme', 'Berlin', 'remote', 'full_time', 'Build things');
         `),
       /FOREIGN KEY constraint failed/,
     );
@@ -90,14 +116,14 @@ describe("schema constraints", () => {
 
   test("reject unknown roles and statuses", () => {
     assert.throws(
-      () => db.exec("INSERT INTO users (email, password_hash, name, role) VALUES ('a@b.c', 'h', 'A', 'admin')"),
+      () => db.exec("INSERT INTO users (email, password_hash, name, role) VALUES ('a@b.c', 'h', 'A', 'owner')"),
       /CHECK constraint failed/,
     );
     assert.throws(
       () =>
         db.exec(`
-          INSERT INTO jobs (recruiter_id, title, company, location, workplace, employment_type, description, status)
-          VALUES (1, 'Engineer', 'Acme', 'Berlin', 'remote', 'full_time', 'Build things', 'archived');
+          INSERT INTO jobs (recruiter_id, category_id, deadline, title, company, location, workplace, employment_type, description, status)
+          VALUES (1, 1, '2999-01-01', 'Engineer', 'Acme', 'Berlin', 'remote', 'full_time', 'Build things', 'archived');
         `),
       /CHECK constraint failed/,
     );
@@ -107,8 +133,8 @@ describe("schema constraints", () => {
     assert.throws(
       () =>
         db.exec(`
-          INSERT INTO jobs (recruiter_id, title, company, location, workplace, employment_type, description, salary_min, salary_max)
-          VALUES (1, 'Engineer', 'Acme', 'Berlin', 'remote', 'full_time', 'Build things', 90000, 50000);
+          INSERT INTO jobs (recruiter_id, category_id, deadline, title, company, location, workplace, employment_type, description, salary_min, salary_max)
+          VALUES (1, 1, '2999-01-01', 'Engineer', 'Acme', 'Berlin', 'remote', 'full_time', 'Build things', 90000, 50000);
         `),
       /CHECK constraint failed/,
     );

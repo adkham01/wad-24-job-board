@@ -1,11 +1,13 @@
+# Reachable from outside the cluster at http://<any node IP>:30080.
 apiVersion: v1
 kind: Service
 metadata:
   name: job-board
 spec:
-  type: ClusterIP
+  type: NodePort
   selector: {}
   ports:
     - name: http
       port: 80
       targetPort: http
+      nodePort: 30080

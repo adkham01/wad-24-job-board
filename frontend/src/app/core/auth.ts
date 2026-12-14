@@ -15,6 +15,8 @@ export class Auth {
   readonly isCandidate = computed(() => this.user()?.role === 'candidate');
   readonly isRecruiter = computed(() => this.user()?.role === 'recruiter');
 
+  readonly isAdmin = computed(() => this.user()?.role === 'admin');
+
   /** Asks the server once whether the cookie holds a valid session. */
   restore(): Promise<void> {
     this.restored ??= firstValueFrom(this.api.me()).then(
@@ -48,6 +50,7 @@ export class Auth {
 
   /** The page to show a signed-in person first. */
   homeFor(user: User): string {
-    return user.role === 'recruiter' ? '/recruiter/jobs' : '/applications';
+    const home = { admin: '/admin/users', recruiter: '/recruiter/jobs', candidate: '/applications' };
+    return home[user.role];
   }
 }

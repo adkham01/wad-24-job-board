@@ -53,7 +53,7 @@ describe("accounts", () => {
     const created = await register();
 
     assert.equal(created.status, 201);
-    assert.deepEqual(Object.keys(created.body.user).sort(), ["createdAt", "email", "id", "name", "role"]);
+    assert.deepEqual(Object.keys(created.body.user).sort(), ["active", "createdAt", "email", "id", "name", "role"]);
     assert.match(created.setCookie, /HttpOnly/);
     assert.match(created.setCookie, /SameSite=Strict/);
     assert.doesNotMatch(created.setCookie, /Secure/);

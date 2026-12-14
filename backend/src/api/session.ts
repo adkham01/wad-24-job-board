@@ -25,6 +25,12 @@ function sentToken(request: Request): string | undefined {
   return pair?.slice(COOKIE.length + 1);
 }
 
+/** Identifies the request's own session in the database. */
+export function sessionTokenHash(request: Request): string | undefined {
+  const token = sentToken(request);
+  return token ? hash(token) : undefined;
+}
+
 export function sessionAuthentication(db: DatabaseSync): Authenticate {
   return (request) => {
     const token = sentToken(request);

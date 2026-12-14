@@ -50,14 +50,59 @@ just dev-frontend   # cd frontend && npm start
 Open [http://localhost:4200](http://localhost:4200). The Angular dev server
 proxies `/api` requests to the backend at `http://localhost:3000`.
 
+## Demo data
+
+On an empty database, one command creates the schema and demo accounts for every
+role, with categories, skills, jobs, applications, and notes:
+
+```sh
+# Container
+docker compose exec app node dist/cli/init-db.js
+
+# Local development
+cd backend && npm run build && npm run init-db
+```
+
+It prints the accounts. All share the password `demo-password` unless
+`DEMO_PASSWORD` is set, so do not load it where other people can reach the app.
+To start again, use `just reset-data` (container) or `just clean` (local).
+
 ## Using the app
 
-Anyone can search and filter published jobs on the home page; the filters are
-kept in the URL, so a search can be bookmarked or shared. Recruiters create,
-edit, publish, close, reopen, and delete draft postings under **My postings**.
-Candidates apply with a cover letter on a job's page and follow each
-application's status under **My applications**. Recruiters open **Applications**
-on a posting to review candidates and move them through the permitted statuses.
+Anyone can search open jobs by keyword, category, location, salary, workplace,
+and type, then sort and page the results; the search is kept in the URL.
+
+- **Candidates** choose their skills under their profile, apply with a cover
+  letter until a job's deadline, follow each application's stage, and may
+  withdraw it.
+- **Recruiters** create jobs with a category, deadline, and required skills, and
+  publish and close them. For each job they see applicants with their skill
+  match, move them through the stages, and keep internal notes. Every change is
+  logged.
+- **Administrators** manage accounts, roles, categories, and skills, and can
+  manage any job.
+
+## Documentation
+
+- [API reference](docs/api.md)
+- [Permission matrix](docs/permissions.md)
+- [Database diagram](docs/erd.md)
+
+## Administrator
+
+Registration cannot create an administrator. Create the first one with:
+
+```sh
+# Container
+docker compose exec -e ADMIN_EMAIL=admin@example.com -e ADMIN_PASSWORD='choose-one' app node dist/cli/create-admin.js
+
+# Local development
+cd backend && npm run build && ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='choose-one' npm run create-admin
+```
+
+Administrators manage accounts, categories, and skills. Accounts that own jobs
+or have applications are disabled rather than deleted. Everyone signed in can
+change their name, password, and skills under their profile.
 
 ## Commands
 
@@ -107,52 +152,8 @@ backups, updates, and rollback.
 
 ## API
 
-Requests and responses are JSON. Errors have the form `{ "error": "message" }`.
-
-Registering or signing in sets a `session` cookie (`HttpOnly`,
-`SameSite=Strict`) that lasts 7 days. Passwords are stored as Argon2id hashes
-and sessions as hashes of their tokens. Anyone can register as a candidate or a
-recruiter. Sign-in attempts are not rate limited.
-
-| Method and path | Who | Does |
-| --- | --- | --- |
-| `GET /api/health` | Anyone | Returns `{ "status": "ok" }`, or `503` if the database does not answer |
-| `POST /api/auth/register` | Anyone | Creates an account from `email`, `password` (8 to 128 characters), `name`, and `role`, and signs in |
-| `POST /api/auth/login` | Anyone | Signs in with `email` and `password` |
-| `POST /api/auth/logout` | Anyone | Ends the session |
-| `GET /api/auth/me` | Signed in | Shows the account |
-| `PATCH /api/auth/me` | Signed in | Changes the `name` |
-| `GET /api/jobs` | Anyone | Lists published jobs; filters `search`, `location`, `workplace`, `employmentType` |
-| `GET /api/jobs/:id` | Anyone | Shows a published job; the owner also sees drafts and closed jobs |
-| `GET /api/recruiter/jobs` | Recruiter | Lists own jobs; same filters plus `status` |
-| `POST /api/jobs` | Recruiter | Creates a draft or published job |
-| `PATCH /api/jobs/:id` | Owner | Edits, publishes, closes, or reopens a job |
-| `DELETE /api/jobs/:id` | Owner | Deletes a draft |
-| `POST /api/jobs/:id/applications` | Candidate | Applies with a `coverLetter`, once per job |
-| `GET /api/applications` | Candidate | Lists own applications |
-| `GET /api/jobs/:id/applications` | Owner | Lists a job's applications |
-| `PATCH /api/applications/:id` | Owner | Changes an application's `status` |
-
-A job has `title`, `company`, and `location` (up to 150 characters each),
-`description` (up to 10,000), `workplace` (`on_site`, `hybrid`, `remote`),
-`employmentType` (`full_time`, `part_time`, `contract`, `internship`), and
-optional whole-number `salaryMin` and `salaryMax` per year. All but the salary
-fields are required on creation. `status` is `draft` (the default),
-`published`, or `closed`: a draft can be published, a published job closed, and
-a closed job reopened. A `coverLetter` is up to 5,000 characters. Application
-statuses move from `submitted` to `in_review`, `interview`, then `accepted`;
-any of the first three can move to `rejected`. Unknown fields are refused.
-
-Successful requests return `200`, `201` when something is created, or `204`
-for sign-out and deletion.
-
-| Error | Means |
-| --- | --- |
-| `400` | Invalid input |
-| `401` | Sign in required, or wrong email or password |
-| `403` | The account has the wrong role |
-| `404` | Not found, or owned by another recruiter |
-| `409` | Duplicate account or application, or a change the current status does not allow |
+The REST API is served under `/api`. Its endpoints, parameters, and example
+responses are in the [API reference](docs/api.md).
 
 ## Database
 
@@ -169,16 +170,10 @@ requests. `GET /api/health` returns `503` if the database stops answering.
   start against a database whose version is newer than it knows.
 - Foreign keys are enforced, and file databases use WAL journaling.
 
-| Table | Holds |
-| --- | --- |
-| `users` | Candidates and recruiters; emails are unique, ignoring case |
-| `jobs` | Postings owned by a recruiter: `draft`, `published`, or `closed` |
-| `sessions` | Signed-in sessions and when they expire |
-| `applications` | One per candidate and job: `submitted`, `in_review`, `interview`, `rejected`, or `accepted` |
-
-Deleting a user deletes their jobs and applications; deleting a job deletes
-its applications. The typed data access functions are in `users.ts`, `jobs.ts`,
-and `applications.ts` next to the migrations. Tests use in-memory databases.
+The tables and their relationships are in the
+[database diagram](docs/erd.md). Accounts that own jobs, sent applications, or
+wrote notes are disabled rather than deleted, and a job with applications can
+only be closed.
 
 To inspect the local database, open `backend/data/job-board.sqlite` with any
 SQLite client, for example `sqlite3`.
@@ -203,7 +198,9 @@ client-side routes, and returns JSON `404` responses for unknown `/api` routes.
 | Path | What |
 | --- | --- |
 | `backend/src/` | Express API, configuration, and server entry point |
-| `backend/src/api/` | API routes, validation, and status rules |
+| `backend/src/api/` | API routes and input validation |
+| `backend/src/services/` | Business rules |
+| `backend/src/cli/` | Command-line tools |
 | `backend/src/db/` | SQLite connection, migrations, and typed data access |
 | `backend/test/` | Backend tests (Node test runner, against `dist/`) |
 | `frontend/src/` | Angular application |

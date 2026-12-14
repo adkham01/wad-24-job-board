@@ -4,7 +4,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { RecruiterJobs } from './recruiter-jobs';
 
-const draft = { id: 5, title: 'Engineer', company: 'Acme', location: 'Oslo', status: 'draft' };
+const draft = { id: 5, title: 'Engineer', company: 'Acme', location: 'Oslo', status: 'draft', deadline: '2999-01-01' };
 
 function setup() {
   TestBed.configureTestingModule({
@@ -39,7 +39,7 @@ describe('My postings page', () => {
     expect(page.textContent).toContain('Close');
   });
 
-  it('deletes a draft only after confirmation', () => {
+  it('deletes a posting only after confirmation', () => {
     const { http, click } = setup();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 

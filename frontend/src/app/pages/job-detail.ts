@@ -3,7 +3,7 @@ import { Component, OnInit, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
-import { EMPLOYMENT_LABELS, JOB_STATUS_LABELS, WORKPLACE_LABELS } from '../core/models';
+import { EMPLOYMENT_LABELS, JOB_STATUS_LABELS, Job, WORKPLACE_LABELS, today } from '../core/models';
 import { State } from '../ui/state';
 import { loader } from '../ui/loader';
 import { salaryRange } from '../ui/format';
@@ -24,16 +24,21 @@ import { ApplyForm } from './apply-form';
           <h1>{{ j.title }}</h1>
           <p>{{ j.company }} · {{ j.location }}</p>
           <p class="muted">
-            {{ workplaceLabels[j.workplace] }} · {{ employmentLabels[j.employmentType] }}
+            {{ j.category }} · {{ workplaceLabels[j.workplace] }} · {{ employmentLabels[j.employmentType] }}
             @if (salary(j); as range) { · {{ range }} }
           </p>
-          <p class="muted">Posted {{ j.createdAt | date: 'mediumDate' }}</p>
+          <p class="muted">Posted {{ j.createdAt | date: 'mediumDate' }} · apply by {{ j.deadline | date: 'mediumDate' }}</p>
+          @if (j.skills.length) {
+            <ul class="tags" aria-label="Required skills">
+              @for (skill of j.skills; track skill.id) { <li class="badge">{{ skill.name }}</li> }
+            </ul>
+          }
           <p class="description">{{ j.description }}</p>
         </article>
 
-        @if (auth.user()?.id === j.recruiterId) {
+        @if (auth.isAdmin() || auth.user()?.id === j.recruiterId) {
           <section aria-labelledby="owner-heading" class="card">
-            <h2 id="owner-heading">Your posting</h2>
+            <h2 id="owner-heading">Manage posting</h2>
             <p><span class="badge">{{ statusLabels[j.status] }}</span></p>
             <p class="actions">
               <a [routerLink]="['/recruiter/jobs', j.id, 'edit']">Edit posting</a>
@@ -48,7 +53,7 @@ import { ApplyForm } from './apply-form';
             @if (!auth.user()) {
               <p><a routerLink="/login" [queryParams]="{ next: '/jobs/' + j.id }">Sign in</a> as a candidate to apply.</p>
             } @else if (auth.isCandidate()) {
-              <app-apply-form [jobId]="j.id" />
+              <app-apply-form [jobId]="j.id" [open]="isOpen(j)" />
             } @else {
               <p class="muted">Recruiter accounts cannot apply to jobs.</p>
             }
@@ -71,5 +76,9 @@ export class JobDetail implements OnInit {
 
   ngOnInit(): void {
     this.job.load();
+  }
+
+  protected isOpen(job: Job): boolean {
+    return job.status === 'published' && job.deadline >= today();
   }
 }

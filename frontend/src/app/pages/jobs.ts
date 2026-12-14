@@ -1,21 +1,33 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { Api } from '../core/api';
-import { EMPLOYMENT_LABELS, JobFilters, WORKPLACE_LABELS } from '../core/models';
+import { EMPLOYMENT_LABELS, JobFilters, JobPage, WORKPLACE_LABELS } from '../core/models';
 import { State } from '../ui/state';
 import { loader } from '../ui/loader';
 import { salaryRange } from '../ui/format';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, State],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, State],
   template: `
     <h1>Find a job</h1>
 
     <form class="filters" [formGroup]="filters" (ngSubmit)="search()" role="search">
       <label>Search <input type="search" formControlName="search" maxlength="150" placeholder="Title, company or keyword" /></label>
       <label>Location <input type="text" formControlName="location" maxlength="150" /></label>
+      <label>
+        Category
+        <select formControlName="category">
+          <option value="">Any</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="'' + category.id">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+      <label>Salary at least <input type="text" formControlName="salary" inputmode="numeric" pattern="[0-9]*" maxlength="12" /></label>
       <label>
         Workplace
         <select formControlName="workplace">
@@ -34,6 +46,14 @@ import { salaryRange } from '../ui/format';
           }
         </select>
       </label>
+      <label>
+        Sort by
+        <select formControlName="sort">
+          <option value="">Newest</option>
+          <option value="deadline">Closing soonest</option>
+          <option value="salary">Highest salary</option>
+        </select>
+      </label>
       <button class="button primary" type="submit">Search</button>
       <button class="button" type="button" (click)="clear()">Clear</button>
     </form>
@@ -43,22 +63,31 @@ import { salaryRange } from '../ui/format';
       @case ('loading') { <app-state kind="loading" message="Loading jobs…" /> }
       @case ('error') { <app-state kind="error" [message]="current.message" (retry)="jobs.load()" /> }
       @case ('loaded') {
-        @if (current.data.length === 0) {
+        @if (current.data.jobs.length === 0) {
           <app-state kind="empty" message="No jobs match your search." />
         } @else {
-          <p class="muted" role="status">{{ current.data.length }} job{{ current.data.length === 1 ? '' : 's' }} found</p>
+          <p class="muted" role="status">{{ current.data.total }} job{{ current.data.total === 1 ? '' : 's' }} found</p>
           <ul class="cards">
-            @for (job of current.data; track job.id) {
+            @for (job of current.data.jobs; track job.id) {
               <li class="card">
                 <h2><a [routerLink]="['/jobs', job.id]">{{ job.title }}</a></h2>
                 <p>{{ job.company }} · {{ job.location }}</p>
                 <p class="muted">
-                  {{ workplaceLabels[job.workplace] }} · {{ employmentLabels[job.employmentType] }}
+                  {{ job.category }} · {{ workplaceLabels[job.workplace] }} · {{ employmentLabels[job.employmentType] }}
                   @if (salary(job); as range) { · {{ range }} }
                 </p>
+                <p class="muted">Apply by {{ job.deadline | date: 'mediumDate' }}</p>
               </li>
             }
           </ul>
+          @let pages = pageCount(current.data);
+          @if (pages > 1) {
+            <nav class="pager" aria-label="Pages">
+              <button type="button" class="button" [disabled]="current.data.page <= 1" (click)="go(current.data.page - 1)">Previous</button>
+              <span>Page {{ current.data.page }} of {{ pages }}</span>
+              <button type="button" class="button" [disabled]="current.data.page >= pages" (click)="go(current.data.page + 1)">Next</button>
+            </nav>
+          }
         }
       }
     }
@@ -72,10 +101,19 @@ export class Jobs implements OnInit {
   protected readonly filters = inject(FormBuilder).nonNullable.group({
     search: '',
     location: '',
+    category: '',
+    salary: '',
     workplace: '',
     employmentType: '',
+    sort: '',
   });
-  protected readonly jobs = loader(() => this.api.jobs(this.filters.getRawValue() as JobFilters));
+  private page = '';
+  protected readonly categories = toSignal(this.api.catalog('categories').pipe(catchError(() => of([]))), {
+    initialValue: [],
+  });
+  protected readonly jobs = loader(() =>
+    this.api.jobs({ ...(this.filters.getRawValue() as JobFilters), page: this.page }),
+  );
   protected readonly workplaces = Object.entries(WORKPLACE_LABELS);
   protected readonly types = Object.entries(EMPLOYMENT_LABELS);
   protected readonly workplaceLabels = WORKPLACE_LABELS;
@@ -88,14 +126,32 @@ export class Jobs implements OnInit {
       this.filters.setValue({
         search: params.get('search') ?? '',
         location: params.get('location') ?? '',
+        category: params.get('category') ?? '',
+        salary: params.get('salary') ?? '',
         workplace: params.get('workplace') ?? '',
         employmentType: params.get('employmentType') ?? '',
+        sort: params.get('sort') ?? '',
       });
+      this.page = params.get('page') ?? '';
       this.jobs.load();
     });
   }
 
+  protected pageCount({ total, pageSize }: JobPage): number {
+    return Math.ceil(total / pageSize);
+  }
+
+  protected async go(page: number): Promise<void> {
+    await this.router.navigate([], { relativeTo: this.route, queryParams: { page }, queryParamsHandling: 'merge' });
+  }
+
+  /** A new search starts from the first page. */
   protected async search(): Promise<void> {
+    if (!/^\d*$/.test(this.filters.controls.salary.value.trim())) {
+      this.filters.controls.salary.setValue('');
+    }
+
+    this.page = '';
     const queryParams = Object.fromEntries(
       Object.entries(this.filters.getRawValue()).filter(([, value]) => value.trim() !== ''),
     );

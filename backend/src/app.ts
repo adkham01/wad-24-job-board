@@ -3,6 +3,7 @@ import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import express, { type Express } from "express";
 import { accountRoutes } from "./api/accounts.js";
+import { adminRoutes } from "./api/admin.js";
 import { applicationRoutes } from "./api/applications.js";
 import type { Authenticate } from "./api/auth.js";
 import { errorHandler } from "./api/errors.js";
@@ -46,6 +47,7 @@ export function createApp({ publicDir, db, authenticate, secureCookies = false }
       accountRoutes(db, identify, secureCookies),
       jobRoutes(db, identify),
       applicationRoutes(db, identify),
+      adminRoutes(db, identify),
     );
   }
 

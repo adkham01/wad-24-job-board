@@ -2,15 +2,21 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
-  ApplicationStatus,
+  ApplicationDetail,
   CandidateApplication,
+  CatalogEntry,
+  CatalogKind,
   Job,
   JobApplication,
   JobFilters,
   JobInput,
+  JobPage,
   JobStatus,
+  NewAccount,
   Registration,
+  Stage,
   User,
+  UserRole,
 } from './models';
 
 /** Turns a failed request into a sentence for the person using the page. */
@@ -46,6 +52,8 @@ function query(filters: JobFilters): HttpParams {
   return params;
 }
 
+export const PAGE_SIZE = 6;
+
 /** One typed method per backend endpoint. */
 @Injectable({ providedIn: 'root' })
 export class Api {
@@ -68,9 +76,62 @@ export class Api {
     return this.http.post<void>('/api/auth/logout', {});
   }
 
+  // Own profile
+  rename(name: string): Observable<User> {
+    return this.http.patch<{ user: User }>('/api/auth/me', { name }).pipe(map((r) => r.user));
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.put<void>('/api/auth/me/password', { currentPassword, newPassword });
+  }
+
+  mySkills(): Observable<CatalogEntry[]> {
+    return this.http.get<{ skills: CatalogEntry[] }>('/api/auth/me/skills').pipe(map((r) => r.skills));
+  }
+
+  setMySkills(skillIds: number[]): Observable<CatalogEntry[]> {
+    return this.http
+      .put<{ skills: CatalogEntry[] }>('/api/auth/me/skills', { skillIds })
+      .pipe(map((r) => r.skills));
+  }
+
+  // Administration
+  users(): Observable<User[]> {
+    return this.http.get<{ users: User[] }>('/api/admin/users').pipe(map((r) => r.users));
+  }
+
+  createUser(account: NewAccount): Observable<User> {
+    return this.http.post<{ user: User }>('/api/admin/users', account).pipe(map((r) => r.user));
+  }
+
+  updateUser(id: number, changes: { role?: UserRole; active?: boolean }): Observable<User> {
+    return this.http.patch<{ user: User }>(`/api/admin/users/${id}`, changes).pipe(map((r) => r.user));
+  }
+
+  deleteUser(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/users/${id}`);
+  }
+
+  // Categories and skills
+  catalog(kind: CatalogKind): Observable<CatalogEntry[]> {
+    return this.http.get<Record<CatalogKind, CatalogEntry[]>>(`/api/${kind}`).pipe(map((r) => r[kind]));
+  }
+
+  addEntry(kind: CatalogKind, name: string): Observable<void> {
+    return this.http.post<void>(`/api/admin/${kind}`, { name });
+  }
+
+  renameEntry(kind: CatalogKind, id: number, name: string): Observable<void> {
+    return this.http.patch<void>(`/api/admin/${kind}/${id}`, { name });
+  }
+
+  deleteEntry(kind: CatalogKind, id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/${kind}/${id}`);
+  }
+
   // Jobs
-  jobs(filters: JobFilters = {}): Observable<Job[]> {
-    return this.http.get<{ jobs: Job[] }>('/api/jobs', { params: query(filters) }).pipe(map((r) => r.jobs));
+  jobs(filters: JobFilters = {}): Observable<JobPage> {
+    return this.http.get<JobPage>('/api/jobs', { params: query(filters).set('pageSize', PAGE_SIZE) });
   }
 
   job(id: number): Observable<Job> {
@@ -112,7 +173,19 @@ export class Api {
       .pipe(map((r) => r.applications));
   }
 
-  setApplicationStatus(id: number, status: ApplicationStatus): Observable<void> {
-    return this.http.patch<void>(`/api/applications/${id}`, { status });
+  withdraw(applicationId: number): Observable<void> {
+    return this.http.post<void>(`/api/applications/${applicationId}/withdraw`, {});
+  }
+
+  setStage(applicationId: number, stage: Stage): Observable<void> {
+    return this.http.patch<void>(`/api/applications/${applicationId}`, { stage });
+  }
+
+  applicationDetail(id: number): Observable<ApplicationDetail> {
+    return this.http.get<ApplicationDetail>(`/api/applications/${id}`);
+  }
+
+  addNote(applicationId: number, text: string): Observable<ApplicationDetail> {
+    return this.http.post<ApplicationDetail>(`/api/applications/${applicationId}/notes`, { text });
   }
 }

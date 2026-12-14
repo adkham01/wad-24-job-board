@@ -2,25 +2,27 @@ import type { DatabaseSync } from "node:sqlite";
 import type { JobStatus } from "./jobs.js";
 import { NOW } from "./sql.js";
 
-export const APPLICATION_STATUSES = ["submitted", "in_review", "interview", "rejected", "accepted"] as const;
-export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+export const STAGES = ["new", "screening", "interview", "offer", "hired", "rejected"] as const;
+export type Stage = (typeof STAGES)[number];
 
 export interface Application {
   id: number;
   jobId: number;
   candidateId: number;
   coverLetter: string;
-  status: ApplicationStatus;
+  stage: Stage;
+  /** Set when the candidate takes the application back. */
+  withdrawnAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-/** A candidate's application with the job it is for. */
+/** A candidate's application with the job it is for. Notes are deliberately absent. */
 export interface CandidateApplication extends Application {
-  job: { title: string; company: string; status: JobStatus };
+  job: { title: string; company: string; status: JobStatus; deadline: string };
 }
 
-/** An application to a recruiter's job with the candidate who sent it. */
+/** An application to a job with the candidate who sent it. */
 export interface JobApplication extends Application {
   candidate: { name: string; email: string };
 }
@@ -36,7 +38,8 @@ interface ApplicationRow {
   job_id: number;
   candidate_id: number;
   cover_letter: string;
-  status: ApplicationStatus;
+  stage: Stage;
+  withdrawn_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -45,6 +48,7 @@ interface CandidateApplicationRow extends ApplicationRow {
   job_title: string;
   job_company: string;
   job_status: JobStatus;
+  job_deadline: string;
 }
 
 interface JobApplicationRow extends ApplicationRow {
@@ -52,7 +56,7 @@ interface JobApplicationRow extends ApplicationRow {
   candidate_email: string;
 }
 
-const COLUMNS = "id, job_id, candidate_id, cover_letter, status, created_at, updated_at";
+const COLUMNS = "id, job_id, candidate_id, cover_letter, stage, withdrawn_at, created_at, updated_at";
 const PREFIXED_COLUMNS = COLUMNS.split(", ")
   .map((column) => `a.${column}`)
   .join(", ");
@@ -63,7 +67,8 @@ function toApplication(row: ApplicationRow): Application {
     jobId: row.job_id,
     candidateId: row.candidate_id,
     coverLetter: row.cover_letter,
-    status: row.status,
+    stage: row.stage,
+    withdrawnAt: row.withdrawn_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -99,7 +104,8 @@ export function findApplicationById(db: DatabaseSync, id: number): Application |
 export function listApplicationsByCandidate(db: DatabaseSync, candidateId: number): CandidateApplication[] {
   const rows = db
     .prepare(
-      `SELECT ${PREFIXED_COLUMNS}, j.title AS job_title, j.company AS job_company, j.status AS job_status
+      `SELECT ${PREFIXED_COLUMNS}, j.title AS job_title, j.company AS job_company, j.status AS job_status,
+              j.deadline AS job_deadline
        FROM applications a JOIN jobs j ON j.id = a.job_id
        WHERE a.candidate_id = ?
        ORDER BY a.created_at DESC, a.id DESC`,
@@ -108,7 +114,7 @@ export function listApplicationsByCandidate(db: DatabaseSync, candidateId: numbe
 
   return rows.map((row) => ({
     ...toApplication(row),
-    job: { title: row.job_title, company: row.job_company, status: row.job_status },
+    job: { title: row.job_title, company: row.job_company, status: row.job_status, deadline: row.job_deadline },
   }));
 }
 
@@ -130,17 +136,23 @@ export function listApplicationsByJob(db: DatabaseSync, jobId: number): JobAppli
 }
 
 /**
- * Sets an application's status. Which transitions are allowed is a business rule
- * for the API layer. Returns the updated application, or undefined if it does not exist.
+ * Sets an application's stage. Which transitions are allowed is a business rule
+ * of the services. Returns the updated application, or undefined if it does not exist.
  */
-export function updateApplicationStatus(
-  db: DatabaseSync,
-  id: number,
-  status: ApplicationStatus,
-): Application | undefined {
+export function updateApplicationStage(db: DatabaseSync, id: number, stage: Stage): Application | undefined {
   const row = db
-    .prepare(`UPDATE applications SET status = ?, updated_at = ${NOW} WHERE id = ? RETURNING ${COLUMNS}`)
-    .get(status, id) as ApplicationRow | undefined;
+    .prepare(`UPDATE applications SET stage = ?, updated_at = ${NOW} WHERE id = ? RETURNING ${COLUMNS}`)
+    .get(stage, id) as ApplicationRow | undefined;
+
+  return row && toApplication(row);
+}
+
+export function markWithdrawn(db: DatabaseSync, id: number): Application | undefined {
+  const row = db
+    .prepare(
+      `UPDATE applications SET withdrawn_at = ${NOW}, updated_at = ${NOW} WHERE id = ? RETURNING ${COLUMNS}`,
+    )
+    .get(id) as ApplicationRow | undefined;
 
   return row && toApplication(row);
 }

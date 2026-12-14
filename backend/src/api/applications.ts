@@ -1,72 +1,71 @@
 import type { DatabaseSync } from "node:sqlite";
-import { Router } from "express";
+import { Router, type Request } from "express";
+import { STAGES } from "../db/applications.js";
 import {
-  APPLICATION_STATUSES,
-  createApplication,
-  findApplicationById,
+  applicantsOf,
+  apply,
+  detail,
   listApplicationsByCandidate,
-  listApplicationsByJob,
-  updateApplicationStatus,
-} from "../db/applications.js";
-import { findJobById } from "../db/jobs.js";
-import { isUniqueViolation } from "../db/sql.js";
+  moveApplication,
+  openJob,
+  receivedApplication,
+  withdraw,
+  writeNote,
+} from "../services/applications.js";
+import { managedJob } from "../services/jobs.js";
 import { type Authenticate, requireRole } from "./auth.js";
-import { ApiError } from "./errors.js";
-import { ownedJob } from "./jobs.js";
-import { checkApplicationTransition } from "./rules.js";
 import { fields, id, oneOf, text } from "./validation.js";
 
 export function applicationRoutes(db: DatabaseSync, authenticate: Authenticate): Router {
   const router = Router();
+  const candidate = (request: Request) => requireRole(authenticate, request, "candidate");
+  const manager = (request: Request) => requireRole(authenticate, request, "recruiter", "admin");
 
   router.post("/jobs/:id/applications", (request, response) => {
-    const user = requireRole(authenticate, request, "candidate");
-    const job = findJobById(db, id(request.params.id));
+    const user = candidate(request);
+    const job = openJob(db, id(request.params.id));
+    const coverLetter = text(fields(request.body, ["coverLetter"]).coverLetter, "coverLetter", 5_000);
 
-    if (job?.status !== "published") {
-      throw new ApiError(404, "Job not found");
-    }
-
-    const input = fields(request.body, ["coverLetter"]);
-    const coverLetter = text(input.coverLetter, "coverLetter", 5_000);
-
-    try {
-      const application = createApplication(db, { jobId: job.id, candidateId: user.id, coverLetter });
-      response.status(201).json({ application });
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new ApiError(409, "You have already applied to this job");
-      }
-
-      throw error;
-    }
+    response.status(201).json({ application: apply(db, job.id, user.id, coverLetter) });
   });
 
   router.get("/applications", (request, response) => {
-    const user = requireRole(authenticate, request, "candidate");
+    response.json({ applications: listApplicationsByCandidate(db, candidate(request).id) });
+  });
 
-    response.json({ applications: listApplicationsByCandidate(db, user.id) });
+  router.post("/applications/:id/withdraw", (request, response) => {
+    const user = candidate(request);
+
+    response.json({ application: withdraw(db, id(request.params.id), user.id) });
   });
 
   router.get("/jobs/:id/applications", (request, response) => {
-    const user = requireRole(authenticate, request, "recruiter");
-    const job = ownedJob(db, id(request.params.id), user.id);
+    const job = managedJob(db, id(request.params.id), manager(request));
 
-    response.json({ applications: listApplicationsByJob(db, job.id) });
+    response.json({ applications: applicantsOf(db, job) });
+  });
+
+  // Notes and history: for those who manage the job, never for the candidate.
+  router.get("/applications/:id", (request, response) => {
+    const application = receivedApplication(db, id(request.params.id), manager(request));
+
+    response.json(detail(db, application));
   });
 
   router.patch("/applications/:id", (request, response) => {
-    const user = requireRole(authenticate, request, "recruiter");
-    const application = findApplicationById(db, id(request.params.id));
+    const user = manager(request);
+    const application = receivedApplication(db, id(request.params.id), user);
+    const stage = oneOf(fields(request.body, ["stage"]).stage, "stage", STAGES);
 
-    if (!application || findJobById(db, application.jobId)?.recruiterId !== user.id) {
-      throw new ApiError(404, "Application not found");
-    }
+    response.json({ application: moveApplication(db, application, stage, user.id) });
+  });
 
-    const status = oneOf(fields(request.body, ["status"]).status, "status", APPLICATION_STATUSES);
-    checkApplicationTransition(application.status, status);
+  router.post("/applications/:id/notes", (request, response) => {
+    const user = manager(request);
+    const application = receivedApplication(db, id(request.params.id), user);
+    writeNote(db, application, user.id, text(fields(request.body, ["text"]).text, "text", 2_000));
 
-    response.json({ application: updateApplicationStatus(db, application.id, status) });
+    response.status(201).json(detail(db, application));
   });
 
   return router;

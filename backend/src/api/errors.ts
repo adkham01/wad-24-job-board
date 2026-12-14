@@ -1,14 +1,5 @@
 import type { ErrorRequestHandler } from "express";
-
-/** An error whose message is safe to send to the client. */
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+import { ApiError } from "../errors.js";
 
 export const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (response.headersSent) {

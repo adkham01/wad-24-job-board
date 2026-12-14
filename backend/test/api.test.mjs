@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { createApp } from "../dist/app.js";
 import { IN_MEMORY, initDatabase } from "../dist/db/database.js";
+import { createEntry } from "../dist/db/catalog.js";
 import { createUser, findUserById } from "../dist/db/users.js";
 
 const posting = {
@@ -12,6 +13,8 @@ const posting = {
   workplace: "hybrid",
   employmentType: "full_time",
   description: "Build APIs.",
+  categoryId: 1,
+  deadline: "2999-01-01",
 };
 
 let db;
@@ -21,6 +24,7 @@ let recruiter;
 let otherRecruiter;
 let candidate;
 let otherCandidate;
+let admin;
 
 beforeEach(async () => {
   db = initDatabase(IN_MEMORY);
@@ -29,6 +33,10 @@ beforeEach(async () => {
   otherRecruiter = user("ron", "recruiter");
   candidate = user("cara", "candidate");
   otherCandidate = user("carl", "candidate");
+  admin = user("ada", "admin");
+  createEntry(db, "categories", "IT"); // id 1
+  createEntry(db, "skills", "SQL"); // id 1
+  createEntry(db, "skills", "Node.js"); // id 2
 
   // Skips sign-in, which auth.test.mjs covers, to test the other rules.
   const authenticate = (request) => findUserById(db, Number(request.get("x-test-user") ?? 0));
@@ -60,7 +68,7 @@ async function publish(changes = {}) {
 }
 
 describe("flows", () => {
-  test("a recruiter publishes, a candidate applies, and the status advances to accepted", async () => {
+  test("a recruiter publishes, a candidate applies, and the application advances to hired", async () => {
     const draft = (await call("POST", "/jobs", { as: recruiter, body: posting })).body.job;
     assert.equal(draft.status, "draft");
     assert.equal(draft.recruiterId, recruiter.id);
@@ -78,20 +86,20 @@ describe("flows", () => {
     const received = await call("GET", `/jobs/${draft.id}/applications`, { as: recruiter });
     assert.equal(received.body.applications[0].candidate.email, candidate.email);
 
-    for (const status of ["in_review", "interview", "accepted"]) {
+    for (const stage of ["screening", "interview", "offer", "hired"]) {
       const updated = await call("PATCH", `/applications/${applied.body.application.id}`, {
         as: recruiter,
-        body: { status },
+        body: { stage },
       });
       assert.equal(updated.status, 200);
     }
 
     const mine = await call("GET", "/applications", { as: candidate });
-    assert.equal(mine.body.applications[0].status, "accepted");
+    assert.equal(mine.body.applications[0].stage, "hired");
     assert.deepEqual((await call("GET", "/applications", { as: otherCandidate })).body.applications, []);
   });
 
-  test("closed jobs are hidden, refuse applications, and can be reopened", async () => {
+  test("closed jobs are hidden, refuse applications, and stay closed", async () => {
     const job = await publish();
     await call("PATCH", `/jobs/${job.id}`, { as: recruiter, body: { status: "closed" } });
 
@@ -102,7 +110,7 @@ describe("flows", () => {
       (await call("POST", `/jobs/${job.id}/applications`, { as: candidate, body: { coverLetter: "Hi" } })).status,
       404,
     );
-    assert.equal((await call("PATCH", `/jobs/${job.id}`, { as: recruiter, body: { status: "published" } })).status, 200);
+    assert.equal((await call("PATCH", `/jobs/${job.id}`, { as: recruiter, body: { status: "published" } })).status, 409);
   });
 });
 
@@ -138,7 +146,7 @@ describe("rejections", () => {
     assert.equal((await call("DELETE", `/jobs/${job.id}`, { as })).status, 404);
     assert.equal((await call("GET", `/jobs/${job.id}/applications`, { as })).status, 404);
     assert.equal(
-      (await call("PATCH", `/applications/${body.application.id}`, { as, body: { status: "rejected" } })).status,
+      (await call("PATCH", `/applications/${body.application.id}`, { as, body: { stage: "rejected" } })).status,
       404,
     );
   });
@@ -169,22 +177,111 @@ describe("rejections", () => {
     assert.equal((await call("POST", `/jobs/${job.id}/applications`, { as: candidate, body: {} })).status, 400);
   });
 
-  test("status rules, duplicates, and deletion of published jobs are conflicts", async () => {
+  test("stage rules, duplicates, and deleting a job with applications are conflicts", async () => {
     const job = await publish();
     const apply = () =>
       call("POST", `/jobs/${job.id}/applications`, { as: candidate, body: { coverLetter: "Hi" } });
     const { application } = (await apply()).body;
-    const setStatus = (status) =>
-      call("PATCH", `/applications/${application.id}`, { as: recruiter, body: { status } });
+    const move = (stage) => call("PATCH", `/applications/${application.id}`, { as: recruiter, body: { stage } });
 
     assert.equal((await apply()).status, 409);
-    assert.equal((await setStatus("accepted")).status, 409);
-    assert.equal((await setStatus("rejected")).status, 200);
-    assert.equal((await setStatus("in_review")).status, 409);
+    assert.equal((await move("hired")).status, 409);
+    assert.equal((await move("rejected")).status, 200);
+    assert.equal((await move("screening")).status, 409);
     assert.equal((await call("PATCH", `/jobs/${job.id}`, { as: recruiter, body: { status: "draft" } })).status, 409);
     assert.equal((await call("DELETE", `/jobs/${job.id}`, { as: recruiter })).status, 409);
 
-    const draft = (await call("POST", "/jobs", { as: recruiter, body: posting })).body.job;
-    assert.equal((await call("DELETE", `/jobs/${draft.id}`, { as: recruiter })).status, 204);
+    const unused = await publish();
+    assert.equal((await call("DELETE", `/jobs/${unused.id}`, { as: recruiter })).status, 204);
+  });
+});
+
+describe("deadlines, skills, notes, and withdrawal", () => {
+  const applyTo = (job, as = candidate) =>
+    call("POST", `/jobs/${job.id}/applications`, { as, body: { coverLetter: "Hi" } });
+
+  test("an expired job is hidden and refuses applications", async () => {
+    const job = await publish();
+    db.prepare("UPDATE jobs SET deadline = '2000-01-01'").run();
+
+    assert.equal((await call("GET", "/jobs")).body.total, 0);
+    assert.equal((await call("GET", `/jobs/${job.id}`, { as: candidate })).status, 404);
+    assert.equal((await call("GET", `/jobs/${job.id}`, { as: admin })).status, 200);
+    assert.equal((await applyTo(job)).status, 409);
+
+    for (const deadline of ["2000-01-02", "2999-02-30", "soon"]) {
+      assert.equal((await call("PATCH", `/jobs/${job.id}`, { as: recruiter, body: { deadline } })).status, 400);
+    }
+  });
+
+  test("unknown categories and skills are refused, and used ones cannot be deleted", async () => {
+    for (const changes of [{ categoryId: 9 }, { skillIds: [9] }, { categoryId: undefined }]) {
+      const created = await call("POST", "/jobs", { as: recruiter, body: { ...posting, ...changes } });
+      assert.equal(created.status, 400, JSON.stringify(changes));
+    }
+
+    await publish({ skillIds: [1] });
+    assert.equal((await call("DELETE", "/admin/categories/1", { as: admin })).status, 409);
+    assert.equal((await call("DELETE", "/admin/skills/1", { as: admin })).status, 409);
+  });
+
+  test("recruiters see the skill match, notes, and history; candidates never do", async () => {
+    const job = await publish({ skillIds: [1, 2] });
+    await call("PUT", "/auth/me/skills", { as: candidate, body: { skillIds: [1] } });
+    const { application } = (await applyTo(job)).body;
+    const path = `/applications/${application.id}`;
+
+    const [applicant] = (await call("GET", `/jobs/${job.id}/applications`, { as: recruiter })).body.applications;
+    assert.deepEqual(applicant.skillMatch, { matched: 1, required: 2, percent: 50 });
+
+    await call("PATCH", path, { as: recruiter, body: { stage: "screening" } });
+    const noted = await call("POST", `${path}/notes`, { as: admin, body: { text: "Strong CV" } });
+    assert.equal(noted.status, 201);
+    assert.equal(noted.body.notes[0].author, "ada");
+    assert.deepEqual(
+      noted.body.history.map((event) => [event.action, event.actor, event.toStage]),
+      [["applied", "cara", "new"], ["stage_changed", "rita", "screening"], ["note_added", "ada", null]],
+    );
+
+    for (const as of [candidate, otherRecruiter]) {
+      const expected = as === candidate ? 403 : 404;
+      assert.equal((await call("GET", path, { as })).status, expected);
+      assert.equal((await call("POST", `${path}/notes`, { as, body: { text: "x" } })).status, expected);
+    }
+    assert.doesNotMatch(JSON.stringify((await call("GET", "/applications", { as: candidate })).body), /Strong CV/);
+  });
+
+  test("a candidate withdraws once, and cannot apply again", async () => {
+    const job = await publish();
+    const { application } = (await applyTo(job)).body;
+    const withdraw = (as) => call("POST", `/applications/${application.id}/withdraw`, { as });
+
+    assert.equal((await withdraw(otherCandidate)).status, 404);
+    assert.ok((await withdraw(candidate)).body.application.withdrawnAt);
+    assert.equal((await withdraw(candidate)).status, 409);
+    assert.equal((await applyTo(job)).status, 409);
+    const moved = await call("PATCH", `/applications/${application.id}`, { as: recruiter, body: { stage: "screening" } });
+    assert.equal(moved.status, 409);
+  });
+});
+
+describe("search", () => {
+  test("filters by category and salary, sorts, and pages", async () => {
+    const low = await publish({ title: "Low", salaryMax: 100, deadline: "2999-03-01" });
+    const high = await publish({ title: "High", salaryMin: 500, deadline: "2999-02-01" });
+    const unpaid = await publish({ title: "Unpaid" });
+    const titles = async (query) => (await call("GET", `/jobs?${query}`)).body.jobs.map((job) => job.title);
+
+    assert.deepEqual(await titles("sort=salary"), [high.title, low.title, unpaid.title]);
+    assert.deepEqual(await titles("sort=deadline"), [unpaid.title, high.title, low.title]);
+    assert.deepEqual(await titles("salary=200"), ["High"]);
+    assert.deepEqual(await titles("category=2"), []);
+
+    const second = (await call("GET", "/jobs?page=2&pageSize=2")).body;
+    assert.deepEqual([second.total, second.page, second.jobs.length], [3, 2, 1]);
+
+    for (const query of ["page=0", "pageSize=51", "sort=title", "salary=-1"]) {
+      assert.equal((await call("GET", `/jobs?${query}`)).status, 400, query);
+    }
   });
 });
