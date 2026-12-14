@@ -8,11 +8,16 @@
       @if (auth.isCandidate()) {
         <a routerLink="/applications" routerLinkActive="active">My applications</a>
       }
-      @if (auth.isRecruiter()) {
-        <a routerLink="/recruiter/jobs" routerLinkActive="active">My postings</a>
+      @if (auth.isRecruiter() || auth.isAdmin()) {
+        <a routerLink="/recruiter/jobs" routerLinkActive="active">{{ auth.isAdmin() ? 'All postings' : 'My postings' }}</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/users" routerLinkActive="active">Users</a>
+        <a routerLink="/admin/categories" routerLinkActive="active">Categories</a>
+        <a routerLink="/admin/skills" routerLinkActive="active">Skills</a>
       }
       @if (auth.user(); as user) {
-        <span class="muted who">{{ user.name }}</span>
+        <a routerLink="/profile" routerLinkActive="active" class="who">{{ user.name }}</a>
         <button type="button" class="button" (click)="auth.logout()">Sign out</button>
       } @else {
         <a routerLink="/login" routerLinkActive="active">Sign in</a>

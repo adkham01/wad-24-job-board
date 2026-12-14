@@ -1,4 +1,4 @@
-import { ApiError } from "./errors.js";
+import { ApiError } from "../errors.js";
 
 export type Fields = Record<string, unknown>;
 
@@ -81,4 +81,55 @@ export function password(value: unknown): string {
   }
 
   return value;
+}
+
+export function flag(value: unknown, name: string): boolean {
+  if (typeof value !== "boolean") {
+    throw new ApiError(400, `${name} must be true or false`);
+  }
+
+  return value;
+}
+
+/** A list of record ids from a JSON body. */
+export function idList(value: unknown, name: string, max: number): number[] {
+  const valid = (item: unknown) => typeof item === "number" && Number.isSafeInteger(item) && item > 0;
+
+  if (!Array.isArray(value) || value.length > max || !value.every(valid)) {
+    throw new ApiError(400, `${name} must be a list of at most ${String(max)} ids`);
+  }
+
+  return value as number[];
+}
+
+/** A calendar day, as YYYY-MM-DD. */
+export function day(value: unknown, name: string): string {
+  const parsed = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value) : undefined;
+
+  // The round trip refuses days that do not exist, such as 30 February.
+  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new ApiError(400, `${name} must be a date as YYYY-MM-DD`);
+  }
+
+  return value;
+}
+
+/** A record id from a JSON body. */
+export function reference(value: unknown, name: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new ApiError(400, `${name} is required`);
+  }
+
+  return value;
+}
+
+/** A whole number from a query string, between `min` and `max`. */
+export function queryNumber(value: unknown, name: string, min: number, max: number): number {
+  const parsed = typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : NaN;
+
+  if (!(parsed >= min && parsed <= max)) {
+    throw new ApiError(400, `${name} must be a whole number from ${String(min)} to ${String(max)}`);
+  }
+
+  return parsed;
 }

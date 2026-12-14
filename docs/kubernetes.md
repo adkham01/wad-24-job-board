@@ -8,7 +8,7 @@ its SQLite database on a persistent volume.
 | `kustomization.yaml` | Namespace, shared label, and the image to run |
 | `pvc.yaml` | 1 GiB volume claim mounted at `/data` |
 | `deployment.yaml` | One replica with health probes, resources, and security settings |
-| `service.yaml` | `ClusterIP` service on port 80 |
+| `service.yaml` | `NodePort` service on node port 30080 |
 | `restore-pod.yaml` | Temporary pod used only to restore a backup |
 
 Run the commands below from the repository root.
@@ -34,8 +34,8 @@ Then use one of these:
   `k8s/kustomization.yaml` to the registry path, for example
   `ghcr.io/OWNER/job-board`. A private registry also needs an image pull secret.
   Use the same path for `image` in `k8s/restore-pod.yaml`.
-- **No registry.** Copy the image into containerd on every node that can run
-  the pod:
+- **No registry.** Copy the image into containerd on every worker node (the
+  deployment does not run on the control plane):
 
   ```sh
   docker save job-board:1.0.0 -o /tmp/job-board.tar
@@ -51,12 +51,33 @@ kubectl apply -k k8s
 kubectl -n job-board rollout status deployment/job-board
 ```
 
-The service is internal to the cluster. To open the app, forward a local port
-and visit [http://localhost:8081](http://localhost:8081):
+Open `http://NODE_IP:30080`, using the address of any node from
+`kubectl get nodes -o wide`. Anyone who can reach a node can use the app and
+register an account. Alternatively, forward a local port and visit
+[http://localhost:8081](http://localhost:8081):
 
 ```sh
 kubectl -n job-board port-forward service/job-board 8081:80
 ```
+
+## Add demo data
+
+On an empty database, this creates demo accounts, jobs, and applications, and
+prints the sign-in details:
+
+```sh
+kubectl -n job-board exec deployment/job-board -- node dist/cli/init-db.js
+```
+
+A database that already has accounts is left unchanged. To add an administrator
+to it:
+
+```sh
+kubectl -n job-board exec deployment/job-board -- env ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='choose-one' node dist/cli/create-admin.js
+```
+
+The demo accounts share one password. Do not load them into an installation that
+other people can reach.
 
 ## Verify
 
@@ -64,7 +85,7 @@ kubectl -n job-board port-forward service/job-board 8081:80
 | --- | --- | --- |
 | Pod is healthy | `kubectl -n job-board get pods` | One pod, `1/1 Running`, no repeated restarts |
 | Volume is attached | `kubectl -n job-board get pvc` | `Bound` |
-| API answers | `curl http://localhost:8081/api/health` (with the port forwarded) | `{"status":"ok"}` |
+| API answers | `curl http://NODE_IP:30080/api/health` | `{"status":"ok"}` |
 | Data persists | Register an account, run `kubectl -n job-board rollout restart deployment/job-board`, then sign in again | The account still exists |
 
 If the pod does not start:

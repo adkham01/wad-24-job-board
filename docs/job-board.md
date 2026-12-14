@@ -2,8 +2,9 @@
 
 Status: Steps 1 to 9, up to and including release verification, are complete.
 Step 10, Kubernetes deployment, is prepared: see the
-[Kubernetes guide](kubernetes.md). It has not been deployed or verified on a
-cluster.
+[Kubernetes guide](kubernetes.md). One replica is deployed on a lab cluster, and
+health and data persistence are verified. Update, rollback, and restore are not
+yet verified.
 
 Date: 2026-12-02. Last updated: 2026-12-14.
 
@@ -23,6 +24,9 @@ workflow.
 
 This plan describes the intended scope, user flows, implementation steps, and
 decisions still to make. The step sizes are relative, not time estimates.
+
+The course requirements are broader than this plan's scope. Three more steps in
+the [compatibility plan](compatibility-plan.md) close the gap.
 
 ## Table of contents
 
@@ -110,16 +114,17 @@ is a recruiter belong to the API layer in step 4.
 | --- | --- | --- |
 | Visitor | Find a job | Browse published listings, search/filter, and view a job's details |
 | Candidate | Apply and follow progress | Sign in, submit an application, and see its current status |
-| Recruiter | Publish an opening | Create, edit, publish, close, or reopen a job posting |
+| Recruiter | Publish an opening | Create, edit, publish, or close a job posting |
 | Recruiter | Review applicants | See applications for owned postings and update their status |
 | Either role | Manage account | Sign in/out and view or update basic profile information |
 
 Job postings are `draft`, `published`, or `closed`. A draft can be published, a
-published job closed, and a closed job reopened. Only drafts can be deleted.
+published job closed. A job with applications cannot be deleted. (Changed by the
+[compatibility plan](compatibility-plan.md), as are the application stages below.)
 
-Application statuses move from `submitted` to `in_review`, `interview`, then
-`accepted`. Any of the first three can move to `rejected`. `accepted` and
-`rejected` are final.
+Application stages move from `new` to `screening`, `interview`, `offer`, then
+`hired`. Any stage before `hired` can move to `rejected`. `hired` and `rejected`
+are final.
 
 ## 4. Development plan
 

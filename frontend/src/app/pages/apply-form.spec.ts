@@ -4,7 +4,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { ApplyForm } from './apply-form';
 
-const sent = { id: 1, jobId: 3, status: 'in_review', createdAt: '2026-12-01T10:00:00.000Z' };
+const sent = { id: 1, jobId: 3, stage: 'screening', withdrawnAt: null, createdAt: '2026-12-01T10:00:00.000Z' };
 
 function setup(applications: unknown[]) {
   TestBed.configureTestingModule({
@@ -25,7 +25,7 @@ describe('Apply form', () => {
   it('shows the status instead of the form after applying', () => {
     const { page } = setup([sent]);
 
-    expect(page.textContent).toContain('In review');
+    expect(page.textContent).toContain('Screening');
     expect(page.querySelector('form')).toBeNull();
   });
 

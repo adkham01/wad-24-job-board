@@ -16,6 +16,9 @@ const posting = {
   description: 'Build things.',
   salaryMin: null,
   salaryMax: 90000,
+  categoryId: 2,
+  deadline: '2999-01-01',
+  skills: [{ id: 4, name: 'SQL' }],
   status: 'published',
 };
 
@@ -24,13 +27,16 @@ function setup(id?: string) {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
   });
   TestBed.inject(Auth).user.set({
-    id: 1, email: 'r@example.com', name: 'Rae', role: 'recruiter', createdAt: '',
+    id: 1, email: 'r@example.com', name: 'Rae', role: 'recruiter', active: true, createdAt: '',
   });
   const fixture = TestBed.createComponent(JobForm);
   fixture.componentRef.setInput('id', id);
   fixture.detectChanges();
   const page = fixture.nativeElement as HTMLElement;
   const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/categories').flush({ categories: [{ id: 2, name: 'IT' }] });
+  http.expectOne('/api/skills').flush({ skills: [{ id: 4, name: 'SQL' }] });
+  fixture.detectChanges();
 
   const type = (name: string, value: string) => {
     const field = page.querySelector<HTMLInputElement>(`[formControlName="${name}"]`)!;
@@ -54,13 +60,17 @@ describe('Job form', () => {
   });
 
   it('creates a draft', () => {
-    const { fixture, http, type } = setup();
+    const { fixture, page, http, type } = setup();
     for (const name of ['title', 'company', 'location', 'description']) type(name, 'x');
+    type('deadline', '2999-01-01');
+    const category = page.querySelector<HTMLSelectElement>('[formControlName="categoryId"]')!;
+    category.selectedIndex = 1;
+    category.dispatchEvent(new Event('change'));
 
     void fixture.componentInstance.save();
 
     const request = http.expectOne({ method: 'POST', url: '/api/jobs' });
-    expect(request.request.body).toMatchObject({ title: 'x', status: 'draft', salaryMin: null });
+    expect(request.request.body).toMatchObject({ title: 'x', status: 'draft', salaryMin: null, categoryId: 2, skillIds: [] });
   });
 
   it('fills in the posting and saves changes without touching its status', () => {
@@ -72,7 +82,7 @@ describe('Job form', () => {
     void fixture.componentInstance.save();
 
     const request = http.expectOne({ method: 'PATCH', url: '/api/jobs/5' });
-    expect(request.request.body).toMatchObject({ title: 'Engineer', salaryMax: 90000 });
+    expect(request.request.body).toMatchObject({ title: 'Engineer', salaryMax: 90000, categoryId: 2, skillIds: [4] });
     expect(request.request.body).not.toHaveProperty('status');
   });
 

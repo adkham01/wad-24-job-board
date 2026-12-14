@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { requireRole, visitorsOnly } from './core/guards';
+import { requireRole, requireSignIn, visitorsOnly } from './core/guards';
 
 export const routes: Routes = [
   { path: '', title: 'Find a job', pathMatch: 'full', loadComponent: () => import('./pages/jobs').then((m) => m.Jobs) },
@@ -15,26 +15,52 @@ export const routes: Routes = [
   {
     path: 'recruiter/jobs',
     title: 'My postings',
-    canActivate: [requireRole('recruiter')],
+    canActivate: [requireRole('recruiter', 'admin')],
     loadComponent: () => import('./pages/recruiter-jobs').then((m) => m.RecruiterJobs),
   },
   {
     path: 'recruiter/jobs/new',
     title: 'New posting',
-    canActivate: [requireRole('recruiter')],
+    canActivate: [requireRole('recruiter', 'admin')],
     loadComponent: () => import('./pages/job-form').then((m) => m.JobForm),
   },
   {
     path: 'recruiter/jobs/:id/edit',
     title: 'Edit posting',
-    canActivate: [requireRole('recruiter')],
+    canActivate: [requireRole('recruiter', 'admin')],
     loadComponent: () => import('./pages/job-form').then((m) => m.JobForm),
   },
   {
     path: 'recruiter/jobs/:id/applications',
     title: 'Applications',
-    canActivate: [requireRole('recruiter')],
+    canActivate: [requireRole('recruiter', 'admin')],
     loadComponent: () => import('./pages/job-applications').then((m) => m.JobApplications),
+  },
+  {
+    path: 'profile',
+    title: 'My profile',
+    canActivate: [requireSignIn],
+    loadComponent: () => import('./pages/profile').then((m) => m.Profile),
+  },
+  {
+    path: 'admin/users',
+    title: 'Users',
+    canActivate: [requireRole('admin')],
+    loadComponent: () => import('./pages/admin-users').then((m) => m.AdminUsers),
+  },
+  {
+    path: 'admin/categories',
+    title: 'Categories',
+    canActivate: [requireRole('admin')],
+    loadComponent: () => import('./pages/admin-catalog').then((m) => m.AdminCatalog),
+    data: { kind: 'categories' },
+  },
+  {
+    path: 'admin/skills',
+    title: 'Skills',
+    canActivate: [requireRole('admin')],
+    loadComponent: () => import('./pages/admin-catalog').then((m) => m.AdminCatalog),
+    data: { kind: 'skills' },
   },
   {
     path: 'forbidden',

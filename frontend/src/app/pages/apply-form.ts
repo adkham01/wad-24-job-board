@@ -4,7 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
-import { APPLICATION_LABELS } from '../core/models';
+import { STAGE_LABELS } from '../core/models';
 import { State } from '../ui/state';
 import { loader } from '../ui/loader';
 
@@ -21,9 +21,11 @@ import { loader } from '../ui/loader';
         @if (current.data; as sent) {
           <p role="status">
             You applied on {{ sent.createdAt | date: 'mediumDate' }}.
-            <span class="badge">{{ labels[sent.status] }}</span>
+            <span class="badge">{{ sent.withdrawnAt ? 'Withdrawn' : labels[sent.stage] }}</span>
           </p>
           <p><a routerLink="/applications">See all my applications</a></p>
+        } @else if (!open()) {
+          <p class="muted">This job no longer accepts applications.</p>
         } @else {
           <form class="form wide" (submit)="$event.preventDefault(); submit()">
             <label>
@@ -46,11 +48,13 @@ import { loader } from '../ui/loader';
 export class ApplyForm implements OnInit {
   private readonly api = inject(Api);
   readonly jobId = input.required<number>();
+  /** Whether the job still accepts applications. */
+  readonly open = input(true);
   protected readonly application = loader(() =>
     this.api.myApplications().pipe(map((all) => all.find((a) => a.jobId === this.jobId()))),
   );
   protected readonly coverLetter = new FormControl('', { nonNullable: true });
-  protected readonly labels = APPLICATION_LABELS;
+  protected readonly labels = STAGE_LABELS;
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 

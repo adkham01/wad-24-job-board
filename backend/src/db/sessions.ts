@@ -11,13 +11,19 @@ export function createSession(db: DatabaseSync, tokenHash: string, userId: numbe
   );
 }
 
-/** The signed-in user, unless the session is unknown or has expired. */
+/** The signed-in user, unless the session is unknown or expired, or the account is disabled. */
 export function findSessionUser(db: DatabaseSync, tokenHash: string): User | undefined {
   const row = db
     .prepare("SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?")
     .get(tokenHash, new Date().toISOString()) as { user_id: number } | undefined;
 
-  return row && findUserById(db, row.user_id);
+  const user = row && findUserById(db, row.user_id);
+  return user?.active ? user : undefined;
+}
+
+/** Signs the user out everywhere, except in the session given to keep. */
+export function deleteUserSessions(db: DatabaseSync, userId: number, keepTokenHash = ""): void {
+  db.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?").run(userId, keepTokenHash);
 }
 
 export function deleteSession(db: DatabaseSync, tokenHash: string): void {

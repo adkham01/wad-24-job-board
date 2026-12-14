@@ -1,16 +1,18 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
+import { Auth } from '../core/auth';
 import { JOB_STATUS_LABELS, Job, JobStatus } from '../core/models';
 import { State } from '../ui/state';
 import { loader } from '../ui/loader';
 
 @Component({
-  imports: [RouterLink, State],
+  imports: [DatePipe, RouterLink, State],
   template: `
     <div class="page-head">
-      <h1>My postings</h1>
+      <h1>{{ auth.isAdmin() ? 'All postings' : 'My postings' }}</h1>
       <a class="button primary" routerLink="/recruiter/jobs/new">New posting</a>
     </div>
 
@@ -44,6 +46,7 @@ import { loader } from '../ui/loader';
                 <h2><a [routerLink]="['/jobs', job.id]">{{ job.title }}</a></h2>
                 <p>{{ job.company }} · {{ job.location }}</p>
                 <p><span class="badge">{{ labels[job.status] }}</span></p>
+                <p class="muted">Apply by {{ job.deadline | date: 'mediumDate' }}</p>
                 <div class="actions">
                   <a class="button" [routerLink]="['/recruiter/jobs', job.id, 'edit']">Edit</a>
                   @if (job.status !== 'draft') {
@@ -52,15 +55,12 @@ import { loader } from '../ui/loader';
                   @switch (job.status) {
                     @case ('draft') {
                       <button type="button" class="button primary" [disabled]="busy()" (click)="setStatus(job, 'published')">Publish</button>
-                      <button type="button" class="button danger" [disabled]="busy()" (click)="remove(job)">Delete</button>
                     }
                     @case ('published') {
                       <button type="button" class="button" [disabled]="busy()" (click)="setStatus(job, 'closed')">Close</button>
                     }
-                    @case ('closed') {
-                      <button type="button" class="button" [disabled]="busy()" (click)="setStatus(job, 'published')">Reopen</button>
-                    }
                   }
+                  <button type="button" class="button danger" [disabled]="busy()" (click)="remove(job)">Delete</button>
                 </div>
               </li>
             }
@@ -72,6 +72,7 @@ import { loader } from '../ui/loader';
 })
 export class RecruiterJobs implements OnInit {
   private readonly api = inject(Api);
+  protected readonly auth = inject(Auth);
   private status: JobStatus | '' = '';
   protected readonly jobs = loader(() => this.api.recruiterJobs({ status: this.status }));
   protected readonly labels = JOB_STATUS_LABELS;
@@ -92,12 +93,12 @@ export class RecruiterJobs implements OnInit {
   }
 
   protected setStatus(job: Job, status: JobStatus): Promise<void> {
-    const done = status === 'closed' ? 'Closed' : job.status === 'closed' ? 'Reopened' : 'Published';
+    const done = status === 'closed' ? 'Closed' : 'Published';
     return this.act(this.api.updateJob(job.id, { status }), `${done} “${job.title}”.`);
   }
 
   protected async remove(job: Job): Promise<void> {
-    if (window.confirm(`Delete the draft “${job.title}”? This cannot be undone.`)) {
+    if (window.confirm(`Delete “${job.title}”? This cannot be undone.`)) {
       await this.act(this.api.deleteJob(job.id), `Deleted “${job.title}”.`);
     }
   }

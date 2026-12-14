@@ -27,7 +27,7 @@ describe('App shell', () => {
   it('shows recruiter navigation once signed in', () => {
     const fixture = TestBed.createComponent(App);
     TestBed.inject(Auth).user.set({
-      id: 1, email: 'r@example.com', name: 'Rae', role: 'recruiter', createdAt: '',
+      id: 1, email: 'r@example.com', name: 'Rae', role: 'recruiter', active: true, createdAt: '',
     });
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
