@@ -99,6 +99,12 @@ documents them; copy it to `backend/.env` for `npm run dev`.
 | `PUBLIC_DIR` | `backend/public` | Compiled Angular app to serve; skipped if it has no `index.html` |
 | `COOKIE_SECURE` | `false` | Set to `true` when the app is served over HTTPS |
 
+## Kubernetes
+
+The manifests in `k8s/` run the image with persistent storage. The
+[Kubernetes guide](docs/kubernetes.md) covers deployment, verification,
+backups, updates, and rollback.
+
 ## API
 
 Requests and responses are JSON. Errors have the form `{ "error": "message" }`.
@@ -202,6 +208,8 @@ client-side routes, and returns JSON `404` responses for unknown `/api` routes.
 | `backend/test/` | Backend tests (Node test runner, against `dist/`) |
 | `frontend/src/` | Angular application |
 | `docs/job-board.md` | Detailed scope and development plan |
+| `docs/kubernetes.md` | Kubernetes deployment guide |
+| `k8s/` | Kubernetes manifests |
 | `Dockerfile` | Multi-stage production image with a health check |
 | `compose.yaml` | Local container runtime and persistent SQLite volume |
 | `Justfile` | Shortcuts for checks and the container workflow |

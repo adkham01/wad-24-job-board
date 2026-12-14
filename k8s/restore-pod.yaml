@@ -1,0 +1,26 @@
+# Temporary pod for restoring a backup while the app is scaled to zero.
+# Not part of the kustomization; see docs/kubernetes.md.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: job-board-restore
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+  containers:
+    - name: restore
+      # Must be an image the nodes already have or can pull.
+      image: job-board:1.0.0
+      command: ["sleep", "3600"]
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: job-board-data
