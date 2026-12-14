@@ -1,7 +1,9 @@
 # Job Board and Recruitment Tracker: development plan
 
 Status: Steps 1 to 9, up to and including release verification, are complete.
-Step 10, Kubernetes deployment, is next.
+Step 10, Kubernetes deployment, is prepared: see the
+[Kubernetes guide](kubernetes.md). It has not been deployed or verified on a
+cluster.
 
 Date: 2026-12-02. Last updated: 2026-12-14.
 

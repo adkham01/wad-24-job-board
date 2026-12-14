@@ -1,0 +1,12 @@
+# Holds the SQLite database. Deleting this claim can delete the data.
+# SQLite's WAL mode needs a local or block volume, not a network file system.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: job-board-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

@@ -18,3 +18,4 @@ Justfile
 compose.yaml
 Dockerfile
 .dockerignore
+k8s
