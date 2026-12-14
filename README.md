@@ -11,7 +11,8 @@ architecture, and implementation steps.
 
 Requirements:
 
-- Node.js 22 or later and npm.
+- Node.js 22.22.3 or later (24.15 or later on Node 24) and npm, as Angular 22
+  requires. Not needed if you only run the container.
 - [Docker Engine](https://docs.docker.com/engine/) with the Compose plugin for
   the container workflow.
 - Optional: [just](https://github.com/casey/just) for the shortcuts below.
@@ -47,8 +48,7 @@ just dev-frontend   # cd frontend && npm start
 ```
 
 Open [http://localhost:4200](http://localhost:4200). The Angular dev server
-proxies `/api` requests to the backend at `http://localhost:3000`; the starter
-page checks `GET /api/health`.
+proxies `/api` requests to the backend at `http://localhost:3000`.
 
 ## Using the app
 
@@ -60,6 +60,8 @@ application's status under **My applications**. Recruiters open **Applications**
 on a posting to review candidates and move them through the permitted statuses.
 
 ## Commands
+
+On a fresh clone, run `just install` before the lint, test, and check commands.
 
 | Command | What it does |
 | --- | --- |
@@ -108,6 +110,7 @@ recruiter. Sign-in attempts are not rate limited.
 
 | Method and path | Who | Does |
 | --- | --- | --- |
+| `GET /api/health` | Anyone | Returns `{ "status": "ok" }`, or `503` if the database does not answer |
 | `POST /api/auth/register` | Anyone | Creates an account from `email`, `password` (8 to 128 characters), `name`, and `role`, and signs in |
 | `POST /api/auth/login` | Anyone | Signs in with `email` and `password` |
 | `POST /api/auth/logout` | Anyone | Ends the session |
@@ -123,6 +126,27 @@ recruiter. Sign-in attempts are not rate limited.
 | `GET /api/applications` | Candidate | Lists own applications |
 | `GET /api/jobs/:id/applications` | Owner | Lists a job's applications |
 | `PATCH /api/applications/:id` | Owner | Changes an application's `status` |
+
+A job has `title`, `company`, and `location` (up to 150 characters each),
+`description` (up to 10,000), `workplace` (`on_site`, `hybrid`, `remote`),
+`employmentType` (`full_time`, `part_time`, `contract`, `internship`), and
+optional whole-number `salaryMin` and `salaryMax` per year. All but the salary
+fields are required on creation. `status` is `draft` (the default),
+`published`, or `closed`: a draft can be published, a published job closed, and
+a closed job reopened. A `coverLetter` is up to 5,000 characters. Application
+statuses move from `submitted` to `in_review`, `interview`, then `accepted`;
+any of the first three can move to `rejected`. Unknown fields are refused.
+
+Successful requests return `200`, `201` when something is created, or `204`
+for sign-out and deletion.
+
+| Error | Means |
+| --- | --- |
+| `400` | Invalid input |
+| `401` | Sign in required, or wrong email or password |
+| `403` | The account has the wrong role |
+| `404` | Not found, or owned by another recruiter |
+| `409` | Duplicate account or application, or a change the current status does not allow |
 
 ## Database
 
