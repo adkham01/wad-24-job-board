@@ -1,9 +1,9 @@
 # Job Board and Recruitment Tracker: development plan
 
-Status: Steps 1 to 8, up to and including application tracking, are complete.
-Step 9, release verification, is next.
+Status: Steps 1 to 9, up to and including release verification, are complete.
+Step 10, Kubernetes deployment, is next.
 
-Date: 2026-12-02. Last updated: 2026-12-13.
+Date: 2026-12-02. Last updated: 2026-12-14.
 
 The application is a web job board and recruitment tracker for candidates and
 recruiters. Candidates find published jobs, apply, and track their applications.
@@ -153,7 +153,7 @@ depends on a working production build.
 | Application status rules | Decided in step 4: see [User flows](#3-user-flows). No withdrawal or status history in the first release | Done |
 | Job fields and filtering | Decided in step 3: title, company, location, workplace (`on_site`, `hybrid`, `remote`), employment type (`full_time`, `part_time`, `contract`, `internship`), description, and an optional yearly salary range. Filters: status, recruiter, workplace, employment type, location text, and search across title, company, and description | Done |
 | SQLite operations in Kubernetes | Run one replica with a persistent volume; move to a server database before requiring multiple writable replicas | Step 10 |
-| API documentation | Add a concise endpoint reference or generated OpenAPI docs once endpoint contracts stabilize | Step 9 |
+| API documentation | Decided in step 9: a concise endpoint reference in the [README](../README.md#api); no generated OpenAPI docs | Done |
 
 ## 6. Later work
 
