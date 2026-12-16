@@ -35,9 +35,9 @@ with role checks, input validation, tests, and a passing `just check`.
 
 ### 3. Demo data, documents, and final check (done, except the rehearsal)
 
-- One initialization script: 1 administrator, 2 recruiters, 6 candidates,
-  4 categories, 10 skills, 6 jobs (every status, one past its deadline), and
-  about 15 applications with notes.
+- One initialization script: 2 administrators, 5 recruiters with 2 or 3 jobs
+  each, 20 candidates, 4 categories, 10 skills, 13 jobs (3 internships, every
+  status, one past its deadline), and 31 applications with notes.
 - ERD, permission matrix, and API reference with example responses.
 - Check every requirement from a fresh clone, then rehearse the presentation.
 

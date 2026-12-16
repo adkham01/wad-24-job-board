@@ -179,9 +179,15 @@ describe("demo data", () => {
       const demo = initDatabase(env.DB_PATH);
       const count = (sql) => demo.prepare(`SELECT count(*) AS n FROM ${sql}`).get().n;
 
-      assert.equal(count("users WHERE role = 'admin'"), 1);
-      assert.equal(count("users WHERE role = 'recruiter'"), 2);
-      assert.ok(count("users WHERE role = 'candidate'") >= 6);
+      assert.equal(count("users WHERE role = 'admin'"), 2);
+      assert.equal(count("users WHERE role = 'recruiter'"), 5);
+      assert.equal(count("users WHERE role = 'candidate'"), 20);
+      // Every recruiter posts two or three jobs, and every candidate applies.
+      const perRecruiter = demo.prepare("SELECT count(*) AS n FROM jobs GROUP BY recruiter_id").all();
+      assert.equal(perRecruiter.length, 5);
+      assert.ok(perRecruiter.every(({ n }) => n === 2 || n === 3));
+      assert.equal(count("(SELECT DISTINCT candidate_id FROM applications)"), 20);
+      assert.equal(count("jobs WHERE employment_type = 'internship'"), 3);
       assert.ok(count("categories") >= 4);
       assert.ok(count("skills") >= 10);
       assert.ok(count("jobs") >= 6);

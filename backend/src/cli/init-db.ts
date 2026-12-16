@@ -21,6 +21,16 @@ const SKILLS = [
   "Kubernetes", "Python", "Figma", "Testing", "Communication",
 ];
 
+type Recruiter = "rachel" | "marcus" | "dana" | "omar" | "lena";
+
+const COMPANIES: Record<Recruiter, string> = {
+  rachel: "Northwind Labs",
+  marcus: "Blue Harbor",
+  dana: "Silk Road Digital",
+  omar: "Cedar Systems",
+  lena: "Lumen Studio",
+};
+
 const ACCOUNTS: [email: string, name: string, role: UserRole, skills: string[]][] = [
   ["admin@example.com", "Ada Admin", "admin", []],
   ["rachel@example.com", "Rachel Kim", "recruiter", []],
@@ -31,11 +41,29 @@ const ACCOUNTS: [email: string, name: string, role: UserRole, skills: string[]][
   ["priya@example.com", "Priya Nair", "candidate", ["Docker", "Kubernetes", "Python"]],
   ["jonas@example.com", "Jonas Weber", "candidate", ["SQL", "Python"]],
   ["malika@example.com", "Malika Yusupova", "candidate", ["Testing", "Communication"]],
+  ["admin2@example.com", "Grace Admin", "admin", []],
+  ["dana@example.com", "Dana Novak", "recruiter", []],
+  ["omar@example.com", "Omar Haddad", "recruiter", []],
+  ["lena@example.com", "Lena Hoffmann", "recruiter", []],
+  ["noah@example.com", "Noah Fischer", "candidate", ["TypeScript", "Node.js"]],
+  ["aziza@example.com", "Aziza Karimova", "candidate", ["Figma", "Communication"]],
+  ["diego@example.com", "Diego Alvarez", "candidate", ["Docker", "Kubernetes"]],
+  ["mei@example.com", "Mei Chen", "candidate", ["Python", "SQL"]],
+  ["kamola@example.com", "Kamola Rashidova", "candidate", ["Testing", "TypeScript"]],
+  ["liam@example.com", "Liam O'Connor", "candidate", ["Angular", "TypeScript"]],
+  ["farrukh@example.com", "Farrukh Nazarov", "candidate", ["Node.js", "Docker"]],
+  ["elena@example.com", "Elena Petrova", "candidate", ["SQL", "Communication"]],
+  ["yusuf@example.com", "Yusuf Demir", "candidate", ["Kubernetes", "Testing"]],
+  ["hana@example.com", "Hana Suzuki", "candidate", ["Figma", "Angular"]],
+  ["bekzod@example.com", "Bekzod Ergashev", "candidate", ["Python", "Docker"]],
+  ["chloe@example.com", "Chloe Martin", "candidate", ["Communication", "Testing"]],
+  ["arjun@example.com", "Arjun Mehta", "candidate", ["SQL", "Node.js"]],
+  ["nilufar@example.com", "Nilufar Saidova", "candidate", ["Python", "Figma"]],
 ];
 
 interface DemoJob {
   title: string;
-  recruiter: "rachel" | "marcus";
+  recruiter: Recruiter;
   category: number;
   location: string;
   workplace: Workplace;
@@ -61,16 +89,19 @@ const job = (
 ): DemoJob => ({ title, recruiter, category, location, workplace, type, salary, days, skills, status });
 
 const JOBS: DemoJob[] = [
-  job("Frontend Developer", "rachel", 0, "Tashkent", "hybrid", "full_time", [18000, 26000], 60, ["TypeScript", "Angular", "Testing"]),
-  job("Backend Developer", "rachel", 0, "Tashkent", "on_site", "full_time", [20000, 30000], 45, ["Node.js", "SQL", "TypeScript"]),
-  job("QA Intern", "rachel", 0, "Tashkent", "on_site", "internship", [], 30, ["Testing"]),
-  job("UI/UX Designer", "rachel", 2, "Samarkand", "hybrid", "part_time", [10000, 14000], 75, ["Figma", "Communication"]),
-  job("DevOps Engineer", "marcus", 3, "Berlin", "remote", "full_time", [60000, 75000], 90, ["Docker", "Kubernetes"]),
-  job("Data Analyst", "marcus", 1, "Berlin", "hybrid", "contract", [45000, 55000], 40, ["SQL", "Python"]),
-  job("Support Engineer", "marcus", 3, "Remote", "remote", "part_time", [9000, 12000], 50, ["Communication"]),
-  job("Data Engineer", "marcus", 1, "Berlin", "remote", "full_time", [55000, 70000], -7, ["SQL", "Python", "Docker"]),
-  job("Mobile Developer", "marcus", 0, "Remote", "remote", "contract", [50000, 65000], 20, ["TypeScript"], "closed"),
-  job("Security Engineer", "rachel", 3, "Samarkand", "hybrid", "full_time", [30000, 40000], 60, ["Docker"], "draft"),
+  job("Frontend Developer", "rachel", 0, "Warsaw, Poland", "hybrid", "full_time", [18000, 26000], 60, ["TypeScript", "Angular", "Testing"]),
+  job("Backend Developer", "rachel", 0, "Warsaw, Poland", "on_site", "full_time", [20000, 30000], 45, ["Node.js", "SQL", "TypeScript"]),
+  job("QA Intern", "dana", 0, "Wrocław, Poland", "on_site", "internship", [], 30, ["Testing"]),
+  job("UI/UX Designer", "dana", 2, "Kraków, Poland", "hybrid", "part_time", [10000, 14000], 75, ["Figma", "Communication"]),
+  job("DevOps Engineer", "marcus", 3, "Berlin, Germany", "remote", "full_time", [60000, 75000], 90, ["Docker", "Kubernetes"]),
+  job("Data Analyst", "marcus", 1, "Gdańsk, Poland", "hybrid", "contract", [45000, 55000], 40, ["SQL", "Python"]),
+  job("Support Engineer", "omar", 3, "Remote, Europe", "remote", "part_time", [9000, 12000], 50, ["Communication"]),
+  job("Data Engineer", "omar", 1, "Amsterdam, Netherlands", "remote", "full_time", [55000, 70000], -7, ["SQL", "Python", "Docker"]),
+  job("Mobile Developer", "marcus", 0, "Remote, Europe", "remote", "contract", [50000, 65000], 20, ["TypeScript"], "closed"),
+  job("Security Engineer", "rachel", 3, "Kraków, Poland", "hybrid", "full_time", [30000, 40000], 60, ["Docker"], "draft"),
+  job("Cloud Support Intern", "omar", 3, "Poznań, Poland", "hybrid", "internship", [6000, 9000], 70, ["Docker", "Communication"]),
+  job("Data Science Intern", "lena", 1, "Remote, Poland", "remote", "internship", [7000, 10000], 80, ["Python", "SQL"]),
+  job("Graphic Designer", "lena", 2, "Prague, Czechia", "on_site", "full_time", [12000, 18000], 65, ["Figma"]),
 ];
 
 /** Candidate, job title, the stage reached, and an optional note or withdrawal. */
@@ -91,6 +122,21 @@ const APPLICATIONS: [candidate: string, job: string, stage: Stage, note?: string
   ["jonas", "Backend Developer", "rejected"],
   ["malika", "QA Intern", "screening", "Available from March."],
   ["malika", "Support Engineer", "new"],
+  ["noah", "Backend Developer", "screening"],
+  ["aziza", "UI/UX Designer", "interview"],
+  ["diego", "DevOps Engineer", "offer"],
+  ["mei", "Data Science Intern", "interview"],
+  ["kamola", "QA Intern", "new"],
+  ["liam", "Frontend Developer", "new"],
+  ["farrukh", "Cloud Support Intern", "screening"],
+  ["elena", "Data Analyst", "new"],
+  ["yusuf", "Cloud Support Intern", "new"],
+  ["hana", "Graphic Designer", "screening"],
+  ["bekzod", "Data Science Intern", "new"],
+  ["chloe", "Support Engineer", "hired"],
+  ["arjun", "Backend Developer", "new"],
+  ["nilufar", "Graphic Designer", "new"],
+  ["nilufar", "Data Science Intern", "screening"],
 ];
 
 function day(offset: number): string {
@@ -134,7 +180,7 @@ try {
         recruiterId,
         categoryId: categories[demo.category] ?? 0,
         title: demo.title,
-        company: demo.recruiter === "rachel" ? "Northwind Labs" : "Blue Harbor",
+        company: COMPANIES[demo.recruiter],
         location: demo.location,
         workplace: demo.workplace,
         employmentType: demo.type,
