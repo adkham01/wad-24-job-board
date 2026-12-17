@@ -6,7 +6,7 @@ its SQLite database on a persistent volume.
 | File | Defines |
 | --- | --- |
 | `kustomization.yaml` | Namespace, shared label, and the image to run |
-| `pvc.yaml` | 1 GiB volume claim mounted at `/data` |
+| `pvc.yaml` | 128 MiB volume claim mounted at `/data` |
 | `deployment.yaml` | One replica with health probes, resources, and security settings |
 | `service.yaml` | `NodePort` service on node port 30080 |
 | `restore-pod.yaml` | Temporary pod used only to restore a backup |
